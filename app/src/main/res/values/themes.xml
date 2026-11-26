@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema base da janela (o visual das telas vem do Compose, em ui/theme) -->
+    <style name="Theme.MercadoLobo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/laranja</item>
+        <item name="android:statusBarColor">@color/laranja</item>
+        <item name="android:navigationBarColor">@color/branco</item>
+    </style>
+
+    <color name="laranja">#F97316</color>
+    <color name="branco">#FFFFFF</color>
+</resources>
