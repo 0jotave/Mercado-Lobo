@@ -1,0 +1,38 @@
+### Testes rápidos da API (abra no IntelliJ/Android Studio e clique em ▶ em cada requisição)
+
+### Status
+GET http://localhost:8080/
+
+### Login com o usuário de teste
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{ "email": "teste@mercadolobo.com", "senha": "123456" }
+
+> {% client.global.set("token", response.body.token); %}
+
+### Criar conta
+POST http://localhost:8080/auth/register
+Content-Type: application/json
+
+{ "nome": "Maria Silva", "email": "maria@email.com", "senha": "123456" }
+
+### Usuário logado
+GET http://localhost:8080/me
+Authorization: Bearer {{token}}
+
+### Categorias
+GET http://localhost:8080/categorias
+Authorization: Bearer {{token}}
+
+### Produtos (busca + filtro)
+GET http://localhost:8080/produtos?busca=cafe&categoriaId=1
+Authorization: Bearer {{token}}
+
+### Detalhe
+GET http://localhost:8080/produtos/1
+Authorization: Bearer {{token}}
+
+### Promoções
+GET http://localhost:8080/promocoes
+Authorization: Bearer {{token}}

@@ -1,0 +1,29 @@
+# ---------- Gradle / build ----------
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+out/
+
+# ---------- IDE (Android Studio / IntelliJ) ----------
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# ---------- Android ----------
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# ---------- Banco SQLite gerado ao rodar a API (o seed recria) ----------
+*.db
+*.db-journal
+
+# ---------- Sistema ----------
+.DS_Store
+Thumbs.db
+*.log
