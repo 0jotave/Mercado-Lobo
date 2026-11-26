@@ -71,12 +71,13 @@ private fun normalizar(texto: String): String =
 
 /** Lê produtos + categoria + promoção ativa do banco. */
 object CatalogoRepository {
-    fun listarProdutos(): List<ProdutoDto> = transaction {
+    /** @param incluirVencidas true = painel do dono (mostra também promoções vencidas) */
+    fun listarProdutos(incluirVencidas: Boolean = false): List<ProdutoDto> = transaction {
         val hoje = LocalDate.now().toString()
 
-        // Promoções ainda válidas (data ISO pode ser comparada como texto)
-        val promocoesAtivas = Promocoes.selectAll()
-            .filter { it[Promocoes.validade] >= hoje }
+        // Promoções (data ISO pode ser comparada como texto)
+        val promocoes = Promocoes.selectAll()
+            .filter { incluirVencidas || it[Promocoes.validade] >= hoje }
             .associateBy { it[Promocoes.produto].value }
 
         val nomesCategorias = Categorias.selectAll().associate { it[Categorias.id].value to it[Categorias.nome] }
@@ -84,13 +85,14 @@ object CatalogoRepository {
         Produtos.selectAll().orderBy(Produtos.nome).map { row ->
             val id = row[Produtos.id].value
             val catId = row[Produtos.categoria].value
-            val promo = promocoesAtivas[id]
+            val promo = promocoes[id]
             ProdutoDto(
                 id = id,
                 nome = row[Produtos.nome],
                 descricao = row[Produtos.descricao],
                 preco = row[Produtos.preco],
                 imagem = row[Produtos.imagem],
+                imagemUrl = row[Produtos.imagemUrl],
                 unidade = row[Produtos.unidade],
                 categoriaId = catId,
                 categoriaNome = nomesCategorias[catId] ?: "",
@@ -100,6 +102,7 @@ object CatalogoRepository {
                         percentualDesconto = it[Promocoes.percentualDesconto],
                         validade = it[Promocoes.validade],
                         destaque = it[Promocoes.destaque],
+                        ativa = it[Promocoes.validade] >= hoje,
                     )
                 },
             )

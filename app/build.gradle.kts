@@ -15,11 +15,11 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        // Endereço da API. Funciona no CELULAR via USB e no EMULADOR, desde que antes você rode:
-        //   adb reverse tcp:8080 tcp:8080
-        // (isso faz a porta 8080 do celular apontar para a porta 8080 do computador)
-        // Alternativa só para emulador: "http://10.0.2.2:8080/"
-        buildConfigField("String", "API_URL", "\"http://127.0.0.1:8080/\"")
+        // Endereço da API: edite a linha API_URL no arquivo gradle.properties
+        //  - Deploy (Railway): https://SEU-APP.up.railway.app/
+        //  - Local (PC):       http://127.0.0.1:8080/  (rode antes: adb reverse tcp:8080 tcp:8080)
+        val apiUrl = (project.findProperty("API_URL") as String?) ?: "http://127.0.0.1:8080/"
+        buildConfigField("String", "API_URL", "\"$apiUrl\"")
     }
 
     buildTypes {
@@ -64,6 +64,9 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+
+    // Carregar fotos dos produtos por link (URL)
+    implementation("io.coil-kt:coil-compose:2.6.0")
 
     // Consumo da API (HTTP + JSON)
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

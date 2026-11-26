@@ -5,7 +5,7 @@ package br.com.mercadolobo.app.data
 data class LoginRequest(val email: String, val senha: String)
 data class CadastroRequest(val nome: String, val email: String, val senha: String)
 
-data class Usuario(val id: Int, val nome: String, val email: String, val criadoEm: String)
+data class Usuario(val id: Int, val nome: String, val email: String, val papel: String?, val criadoEm: String)
 data class AuthResponse(val token: String, val usuario: Usuario)
 data class ErroResponse(val mensagem: String)
 
@@ -23,7 +23,8 @@ data class Produto(
     val nome: String,
     val descricao: String,
     val preco: Double,
-    val imagem: String,
+    val imagem: String,      // emoji (aparece quando não há foto)
+    val imagemUrl: String?,  // link da foto real, cadastrado no painel do dono
     val unidade: String,
     val categoriaId: Int,
     val categoriaNome: String,

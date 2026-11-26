@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel · Mercado Lobo</title>
+<link rel="icon" href="favicon.png">
+<style>
+  :root{
+    --laranja:#F97316; --laranja-esc:#EA580C; --laranja-cl:#FFEDD5;
+    --preto:#15191C; --cinza:#6B7280; --borda:#E7E7EA; --fundo:#F6F6F7; --branco:#fff;
+    --verde:#16A34A; --verde-cl:#DCFCE7; --vermelho:#DC2626; --vermelho-cl:#FEE2E2;
+    --raio:14px; --sombra:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--fundo);color:var(--preto);font-size:14px}
+  button,input,select,textarea{font:inherit}
+  .oculto{display:none!important}
+
+  /* ---------- Login ---------- */
+  #tela-login{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+  .login-marca{background:var(--laranja);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:40px;position:relative;overflow:hidden}
+  .login-marca img{width:150px}
+  .login-marca h1{font-size:44px;font-weight:900;letter-spacing:1px;line-height:1}
+  .login-marca h1 small{display:block;font-size:18px;letter-spacing:4px;font-weight:800}
+  .login-marca p{font-size:18px}
+  .login-form{display:flex;align-items:center;justify-content:center;padding:40px;background:var(--branco)}
+  .login-caixa{width:100%;max-width:360px}
+  .login-caixa h2{font-size:26px;margin-bottom:4px}
+  .login-caixa .sub{color:var(--cinza);margin-bottom:28px}
+  @media(max-width:800px){#tela-login{grid-template-columns:1fr}.login-marca{padding:30px}.login-marca img{width:90px}}
+
+  .campo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .campo label{font-weight:600;font-size:13px}
+  .campo input,.campo select,.campo textarea{border:1px solid var(--borda);border-radius:10px;padding:11px 12px;background:var(--branco);outline:none;transition:border .15s}
+  .campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--laranja);box-shadow:0 0 0 3px var(--laranja-cl)}
+  .campo .ajuda{color:var(--cinza);font-size:12px}
+  .linha{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  .btn{border:none;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:background .15s,transform .05s}
+  .btn:active{transform:translateY(1px)}
+  .btn-prim{background:var(--laranja);color:#fff}.btn-prim:hover{background:var(--laranja-esc)}
+  .btn-sec{background:var(--fundo);color:var(--preto);border:1px solid var(--borda)}.btn-sec:hover{background:#ececef}
+  .btn-perigo{background:var(--vermelho-cl);color:var(--vermelho)}.btn-perigo:hover{background:#fecaca}
+  .btn-peq{padding:6px 10px;font-size:13px;border-radius:8px}
+  .btn-full{width:100%;justify-content:center;padding:13px}
+  .erro-msg{background:var(--vermelho-cl);color:var(--vermelho);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+
+  /* ---------- Layout ---------- */
+  #app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+  aside{background:var(--preto);color:#fff;display:flex;flex-direction:column;padding:20px 14px;position:sticky;top:0;height:100vh}
+  .marca{display:flex;align-items:center;gap:10px;padding:0 8px 22px}
+  .marca img{width:44px}
+  .marca b{display:block;font-size:11px;letter-spacing:2px}
+  .marca strong{font-size:22px;color:var(--laranja);font-weight:900;line-height:1}
+  nav a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;color:#cfd3d8;text-decoration:none;margin-bottom:4px;cursor:pointer}
+  nav a:hover{background:#22282c;color:#fff}
+  nav a.ativo{background:var(--laranja);color:#fff;font-weight:600}
+  nav .ico{width:20px;text-align:center}
+  .usuario-box{margin-top:auto;border-top:1px solid #2a3035;padding-top:14px;font-size:13px}
+  .usuario-box .nome{font-weight:600}
+  .usuario-box .email{color:#9aa1a8;font-size:12px;margin-bottom:10px;word-break:break-all}
+  main{padding:28px 32px;min-width:0}
+  .topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+  .topo h1{font-size:24px}
+  .topo p{color:var(--cinza)}
+  @media(max-width:900px){#app{grid-template-columns:1fr}aside{position:static;height:auto}nav{display:flex;flex-wrap:wrap;gap:4px}.usuario-box{display:none}main{padding:20px}}
+
+  /* ---------- Cards ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+  .kpi{background:var(--branco);border-radius:var(--raio);padding:18px;box-shadow:var(--sombra);display:flex;gap:14px;align-items:center}
+  .kpi .ic{width:46px;height:46px;border-radius:12px;background:var(--laranja-cl);display:grid;place-items:center;font-size:22px}
+  .kpi .num{font-size:26px;font-weight:800;line-height:1.1}
+  .kpi .rot{color:var(--cinza);font-size:13px}
+  .painel{background:var(--branco);border-radius:var(--raio);box-shadow:var(--sombra);overflow:hidden}
+  .painel-topo{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--borda);flex-wrap:wrap}
+  .painel-topo h3{font-size:16px;margin-right:auto}
+  .busca{border:1px solid var(--borda);border-radius:10px;padding:9px 12px;min-width:220px;outline:none}
+  .busca:focus{border-color:var(--laranja)}
+  select.filtro{border:1px solid var(--borda);border-radius:10px;padding:9px 10px;background:#fff}
+
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--cinza);font-weight:600;padding:10px 16px;background:#fafafa;border-bottom:1px solid var(--borda)}
+  td{padding:10px 16px;border-bottom:1px solid var(--borda);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#fcfcfc}
+  .tabela-wrap{overflow-x:auto}
+  .thumb{width:46px;height:46px;border-radius:10px;background:var(--fundo);display:grid;place-items:center;font-size:24px;overflow:hidden;flex-shrink:0}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .prod{display:flex;gap:12px;align-items:center}
+  .prod .n{font-weight:600}
+  .prod .u{color:var(--cinza);font-size:12px}
+  .preco-velho{color:var(--cinza);text-decoration:line-through;font-size:12px}
+  .preco-promo{color:var(--laranja);font-weight:700}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .b-laranja{background:var(--laranja-cl);color:var(--laranja-esc)}
+  .b-verde{background:var(--verde-cl);color:var(--verde)}
+  .b-cinza{background:#EEF0F2;color:var(--cinza)}
+  .b-vermelho{background:var(--vermelho-cl);color:var(--vermelho)}
+  .acoes{display:flex;gap:6px;justify-content:flex-end}
+  .vazio{padding:40px;text-align:center;color:var(--cinza)}
+
+  /* ---------- Modal ---------- */
+  .modal-fundo{position:fixed;inset:0;background:rgba(21,25,28,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal{background:#fff;border-radius:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal-cab{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--borda)}
+  .modal-cab h3{font-size:18px}
+  .fechar{background:none;border:none;font-size:22px;cursor:pointer;color:var(--cinza)}
+  .modal-corpo{padding:20px 22px}
+  .modal-rodape{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--borda);background:#fafafa}
+  .preview{display:flex;gap:14px;align-items:center;background:var(--fundo);border-radius:12px;padding:12px;margin-bottom:14px}
+  .preview .thumb{width:72px;height:72px;font-size:36px;background:#fff}
+  .resumo-promo{background:var(--laranja-cl);border-radius:12px;padding:12px;margin-bottom:14px}
+
+  /* ---------- Toast ---------- */
+  #toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:99}
+  .toast{background:var(--preto);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:var(--sombra);min-width:240px;animation:entra .2s ease}
+  .toast.erro{background:var(--vermelho)}
+  .toast.ok{border-left:4px solid var(--laranja)}
+  @keyframes entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .carregando{padding:40px;text-align:center;color:var(--cinza)}
+</style>
+</head>
+<body>
+
+<!-- ======================= LOGIN ======================= -->
+<section id="tela-login">
+  <div class="login-marca">
+    <img src="logo.png" alt="Mercado Lobo">
+    <h1><small>MERCADO</small>LOBO</h1>
+    <p>Painel do administrador</p>
+  </div>
+  <div class="login-form">
+    <form class="login-caixa" id="form-login">
+      <h2>Entrar no painel</h2>
+      <p class="sub">Gerencie produtos, preços e promoções da vitrine.</p>
+      <div id="login-erro" class="erro-msg oculto"></div>
+      <div class="campo"><label>E-mail</label><input type="email" id="login-email" required autocomplete="username"></div>
+      <div class="campo"><label>Senha</label><input type="password" id="login-senha" required autocomplete="current-password"></div>
+      <button class="btn btn-prim btn-full" id="btn-login" type="submit">Entrar</button>
+    </form>
+  </div>
+</section>
+
+<!-- ======================= APP ======================= -->
+<div id="app" class="oculto">
+  <aside>
+    <div class="marca"><img src="logo.png" alt=""><div><b>MERCADO</b><strong>LOBO</strong></div></div>
+    <nav id="menu">
+      <a data-pag="geral"><span class="ico">📊</span>Visão geral</a>
+      <a data-pag="produtos"><span class="ico">📦</span>Produtos</a>
+      <a data-pag="promocoes"><span class="ico">🏷️</span>Promoções</a>
+      <a data-pag="categorias"><span class="ico">🗂️</span>Categorias</a>
+      <a data-pag="clientes"><span class="ico">👥</span>Clientes</a>
+      <a id="menu-sair"><span class="ico">🚪</span>Sair</a>
+    </nav>
+    <div class="usuario-box"><div class="nome" id="u-nome"></div><div class="email" id="u-email"></div></div>
+  </aside>
+  <main id="conteudo"></main>
+</div>
+
+<div id="modal-raiz"></div>
+<div id="toasts"></div>
+
+<script>
+/* =========================================================
+   Painel do Mercado Lobo — HTML + JavaScript puro.
+   Consome a mesma API Ktor (rotas /admin/*) usando o token JWT.
+   ========================================================= */
+const ICONES = { alimentos:"🧺", bebidas:"🥤", higiene:"🧴", limpeza:"🧽", frutas:"🍎", congelados:"❄️", outros:"🍬" };
+const NOMES_ICONES = { alimentos:"Alimentos", bebidas:"Bebidas", higiene:"Higiene", limpeza:"Limpeza", frutas:"Frutas", congelados:"Congelados", outros:"Outros" };
+const estado = { token:null, usuario:null, produtos:[], categorias:[], pagina:"geral" };
+
+// ---------- Utilidades ----------
+const $ = s => document.querySelector(s);
+const real = v => Number(v).toLocaleString("pt-BR", { style:"currency", currency:"BRL" });
+const dataBr = iso => iso ? iso.slice(0,10).split("-").reverse().join("/") : "";
+const hojeIso = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+function toast(msg, tipo="ok"){
+  const el = document.createElement("div");
+  el.className = "toast " + tipo; el.textContent = msg;
+  $("#toasts").appendChild(el); setTimeout(() => el.remove(), 3500);
+}
+
+function guardar(chave, valor){ try { valor == null ? localStorage.removeItem(chave) : localStorage.setItem(chave, valor) } catch(e){} }
+function ler(chave){ try { return localStorage.getItem(chave) } catch(e){ return null } }
+
+/** Chamada à API com o token. Lança erro com a mensagem amigável da API. */
+async function api(metodo, caminho, corpo){
+  const resp = await fetch(caminho, {
+    method: metodo,
+    headers: { "Content-Type":"application/json", ...(estado.token ? { Authorization:"Bearer " + estado.token } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  let dados = null; try { dados = await resp.json() } catch(e){}
+  if (resp.status === 401 && estado.token){ sair(); throw new Error("Sessão expirada. Entre novamente."); }
+  if (!resp.ok) throw new Error(dados?.mensagem || ("Erro " + resp.status));
+  return dados;
+}
+
+function thumb(p){
+  return p.imagemUrl
+    ? `<div class="thumb"><img src="${esc(p.imagemUrl)}" alt="" onerror="this.parentNode.textContent='${esc(p.imagem)}'"></div>`
+    : `<div class="thumb">${esc(p.imagem)}</div>`;
+}
+
+// ---------- Login / sessão ----------
+$("#form-login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("#btn-login"); btn.disabled = true; btn.textContent = "Entrando...";
+  $("#login-erro").classList.add("oculto");
+  try {
+    const r = await api("POST", "/auth/login", { email: $("#login-email").value, senha: $("#login-senha").value });
+    if (r.usuario.papel !== "ADMIN") throw new Error("Esta conta não tem acesso ao painel. Use o login do administrador.");
+    estado.token = r.token; estado.usuario = r.usuario;
+    guardar("ml_token", r.token); guardar("ml_usuario", JSON.stringify(r.usuario));
+    entrar();
+  } catch(err){
+    $("#login-erro").textContent = err.message; $("#login-erro").classList.remove("oculto");
+  } finally { btn.disabled = false; btn.textContent = "Entrar"; }
+});
+
+function entrar(){
+  $("#tela-login").classList.add("oculto"); $("#app").classList.remove("oculto");
+  $("#u-nome").textContent = estado.usuario.nome; $("#u-email").textContent = estado.usuario.email;
+  irPara(estado.pagina);
+}
+
+function sair(){
+  estado.token = null; estado.usuario = null;
+  guardar("ml_token", null); guardar("ml_usuario", null);
+  $("#app").classList.add("oculto"); $("#tela-login").classList.remove("oculto");
+}
+$("#menu-sair").addEventListener("click", sair);
+
+document.querySelectorAll("#menu a[data-pag]").forEach(a => a.addEventListener("click", () => irPara(a.dataset.pag)));
+
+async function irPara(pag){
+  estado.pagina = pag;
+  document.querySelectorAll("#menu a[data-pag]").forEach(a => a.classList.toggle("ativo", a.dataset.pag === pag));
+  $("#conteudo").innerHTML = `<div class="carregando">Carregando...</div>`;
+  try {
+    if (pag === "geral") await telaGeral();
+    if (pag === "produtos") await telaProdutos();
+    if (pag === "promocoes") await telaPromocoes();
+    if (pag === "categorias") await telaCategorias();
+    if (pag === "clientes") await telaClientes();
+  } catch(err){
+    $("#conteudo").innerHTML = `<div class="vazio">⚠️ ${esc(err.message)}</div>`;
+  }
+}
+
+async function carregarBase(){
+  [estado.produtos, estado.categorias] = await Promise.all([api("GET","/admin/produtos"), api("GET","/categorias")]);
+}
+
+// ======================= VISÃO GERAL =======================
+async function telaGeral(){
+  const [r] = await Promise.all([api("GET","/admin/resumo"), carregarBase()]);
+  const vencendo = estado.produtos
+    .filter(p => p.promocao && p.promocao.ativa)
+    .sort((a,b) => a.promocao.validade.localeCompare(b.promocao.validade))
+    .slice(0,6);
+  $("#conteudo").innerHTML = `
+    <div class="topo"><div><h1>Olá, ${esc(estado.usuario.nome.split(" ")[0])} 👋</h1><p>Resumo da vitrine do Mercado Lobo</p></div>
+      <button class="btn btn-prim" onclick="abrirProduto()">＋ Novo produto</button></div>
+    <div class="kpis">
+      ${kpi("📦", r.produtos, "Produtos")}
+      ${kpi("🗂️", r.categorias, "Categorias")}
+      ${kpi("🏷️", r.promocoesAtivas, "Promoções ativas")}
+      ${kpi("👥", r.clientes, "Clientes cadastrados")}
+      ${kpi("🖼️", r.produtosSemFoto, "Produtos sem foto")}
+    </div>
+    <div class="painel">
+      <div class="painel-topo"><h3>Promoções que vencem primeiro</h3><button class="btn btn-sec btn-peq" onclick="irPara('promocoes')">Ver todas</button></div>
+      ${vencendo.length ? `<div class="tabela-wrap"><table><thead><tr><th>Produto</th><th>Preço</th><th>Desconto</th><th>Válida até</th></tr></thead><tbody>
+        ${vencendo.map(p => `<tr><td><div class="prod">${thumb(p)}<div><div class="n">${esc(p.nome)}</div><div class="u">${esc(p.categoriaNome)}</div></div></div></td>
+          <td><div class="preco-velho">${real(p.preco)}</div><div class="preco-promo">${real(p.promocao.precoPromocional)}</div></td>
+          <td><span class="badge b-laranja">-${p.promocao.percentualDesconto}%</span></td><td>${dataBr(p.promocao.validade)}</td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="vazio">Nenhuma promoção ativa.</div>`}
+    </div>`;
+}
+const kpi = (ic, num, rot) => `<div class="kpi"><div class="ic">${ic}</div><div><div class="num">${num}</div><div class="rot">${rot}</div></div></div>`;
+
+// ======================= PRODUTOS =======================
+async function telaProdutos(){
+  await carregarBase();
+  $("#conteudo").innerHTML = `
+    <div class="topo"><div><h1>Produtos</h1><p>${estado.produtos.length} produtos na vitrine</p></div>
+      <button class="btn btn-prim" onclick="abrirProduto()">＋ Novo produto</button></div>
+    <div class="painel">
+      <div class="painel-topo"><h3>Catálogo</h3>
+        <input class="busca" id="f-busca" placeholder="🔍 Buscar por nome...">
+        <select class="filtro" id="f-cat"><option value="">Todas as categorias</option>
+          ${estado.categorias.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join("")}</select>
+      </div>
+      <div class="tabela-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Promoção</th><th></th></tr></thead>
+      <tbody id="t-produtos"></tbody></table></div>
+    </div>`;
+  $("#f-busca").addEventListener("input", desenharProdutos);
+  $("#f-cat").addEventListener("change", desenharProdutos);
+  desenharProdutos();
+}
+
+function semAcento(t){ return t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase() }
+
+function desenharProdutos(){
+  const busca = semAcento($("#f-busca").value), cat = $("#f-cat").value;
+  const lista = estado.produtos.filter(p => (!cat || p.categoriaId == cat) && semAcento(p.nome).includes(busca));
+  $("#t-produtos").innerHTML = lista.length ? lista.map(p => `
+    <tr>
+      <td><div class="prod">${thumb(p)}<div><div class="n">${esc(p.nome)}</div><div class="u">${esc(p.unidade)} · #${String(p.id).padStart(4,"0")}</div></div></div></td>
+      <td>${esc(p.categoriaNome)}</td>
+      <td>${p.promocao && p.promocao.ativa ? `<div class="preco-velho">${real(p.preco)}</div><div class="preco-promo">${real(p.promocao.precoPromocional)}</div>` : `<b>${real(p.preco)}</b>`}</td>
+      <td>${badgePromo(p)}</td>
+      <td><div class="acoes">
+        <button class="btn btn-sec btn-peq" onclick="abrirProduto(${p.id})">✏️ Editar</button>
+        <button class="btn btn-sec btn-peq" onclick="abrirPromocao(${p.id})">🏷️ Promoção</button>
+        <button class="btn btn-perigo btn-peq" onclick="excluirProduto(${p.id})">🗑️</button>
+      </div></td>
+    </tr>`).join("") : `<tr><td colspan="5"><div class="vazio">Nenhum produto encontrado.</div></td></tr>`;
+}
+
+function badgePromo(p){
+  if (!p.promocao) return `<span class="badge b-cinza">Sem promoção</span>`;
+  if (!p.promocao.ativa) return `<span class="badge b-vermelho">Vencida</span>`;
+  return `<span class="badge b-verde">-${p.promocao.percentualDesconto}% até ${dataBr(p.promocao.validade)}</span>`;
+}
+
+function abrirProduto(id){
+  const p = estado.produtos.find(x => x.id === id) || { nome:"", descricao:"", preco:"", unidade:"Unidade", imagem:"🛒", imagemUrl:"", categoriaId: estado.categorias[0]?.id };
+  modal(id ? "Editar produto" : "Novo produto", `
+    <div class="preview"><div class="thumb" id="pv-thumb"></div><div><b id="pv-nome"></b><div class="ajuda" style="color:var(--cinza);font-size:12px">Pré-visualização da foto no app</div></div></div>
+    <div class="campo"><label>Nome *</label><input id="p-nome" value="${esc(p.nome)}" maxlength="120"></div>
+    <div class="campo"><label>Descrição</label><textarea id="p-desc" rows="2">${esc(p.descricao)}</textarea></div>
+    <div class="linha">
+      <div class="campo"><label>Preço (R$) *</label><input id="p-preco" type="number" step="0.01" min="0.01" value="${p.preco}"></div>
+      <div class="campo"><label>Embalagem</label><input id="p-unid" value="${esc(p.unidade)}" placeholder="Ex: Pacote 1kg"></div>
+    </div>
+    <div class="linha">
+      <div class="campo"><label>Categoria *</label><select id="p-cat">${estado.categorias.map(c => `<option value="${c.id}" ${c.id===p.categoriaId?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></div>
+      <div class="campo"><label>Ícone (emoji)</label><input id="p-emoji" value="${esc(p.imagem)}" maxlength="4"></div>
+    </div>
+    <div class="campo"><label>Link da foto</label><input id="p-url" value="${esc(p.imagemUrl)}" placeholder="https://...">
+      <span class="ajuda">No Google Imagens: clique com o botão direito na foto → "Copiar endereço da imagem". Sem foto, o app mostra o emoji.</span></div>`,
+    async () => {
+      const corpo = { nome:$("#p-nome").value, descricao:$("#p-desc").value, preco:parseFloat($("#p-preco").value)||0,
+        unidade:$("#p-unid").value, categoriaId:parseInt($("#p-cat").value), imagem:$("#p-emoji").value, imagemUrl:$("#p-url").value.trim() };
+      await api(id ? "PUT" : "POST", id ? `/admin/produtos/${id}` : "/admin/produtos", corpo);
+      toast(id ? "Produto atualizado!" : "Produto cadastrado!");
+      irPara(estado.pagina);
+    });
+  const atualizarPreview = () => {
+    const url = $("#p-url").value.trim(), emoji = $("#p-emoji").value || "🛒";
+    $("#pv-nome").textContent = $("#p-nome").value || "Nome do produto";
+    $("#pv-thumb").innerHTML = url ? `<img src="${esc(url)}" alt="" onerror="this.parentNode.textContent='${esc(emoji)}'">` : esc(emoji);
+  };
+  ["#p-url","#p-emoji","#p-nome"].forEach(s => $(s).addEventListener("input", atualizarPreview));
+  atualizarPreview();
+}
+
+async function excluirProduto(id){
+  const p = estado.produtos.find(x => x.id === id);
+  if (!confirm(`Excluir "${p.nome}" da vitrine? Esta ação não pode ser desfeita.`)) return;
+  try { await api("DELETE", `/admin/produtos/${id}`); toast("Produto excluído."); irPara(estado.pagina) }
+  catch(err){ toast(err.message, "erro") }
+}
+
+// ======================= PROMOÇÕES =======================
+async function telaPromocoes(){
+  await carregarBase();
+  const comPromo = estado.produtos.filter(p => p.promocao).sort((a,b) => b.promocao.percentualDesconto - a.promocao.percentualDesconto);
+  $("#conteudo").innerHTML = `
+    <div class="topo"><div><h1>Promoções</h1><p>${comPromo.filter(p=>p.promocao.ativa).length} ativas · aparecem na aba Ofertas do app</p></div>
+      <button class="btn btn-prim" onclick="abrirPromocao()">＋ Nova promoção</button></div>
+    <div class="painel"><div class="tabela-wrap"><table><thead><tr><th>Produto</th><th>De / Por</th><th>Desconto</th><th>Validade</th><th>Destaque</th><th></th></tr></thead><tbody>
+      ${comPromo.length ? comPromo.map(p => `<tr>
+        <td><div class="prod">${thumb(p)}<div><div class="n">${esc(p.nome)}</div><div class="u">${esc(p.categoriaNome)}</div></div></div></td>
+        <td><div class="preco-velho">${real(p.preco)}</div><div class="preco-promo">${real(p.promocao.precoPromocional)}</div></td>
+        <td><span class="badge b-laranja">-${p.promocao.percentualDesconto}%</span></td>
+        <td>${p.promocao.ativa ? dataBr(p.promocao.validade) : `<span class="badge b-vermelho">Venceu ${dataBr(p.promocao.validade)}</span>`}</td>
+        <td>${p.promocao.destaque ? "⭐ Sim" : "—"}</td>
+        <td><div class="acoes"><button class="btn btn-sec btn-peq" onclick="abrirPromocao(${p.id})">✏️ Editar</button>
+          <button class="btn btn-perigo btn-peq" onclick="encerrarPromocao(${p.id})">Encerrar</button></div></td></tr>`).join("")
+      : `<tr><td colspan="6"><div class="vazio">Nenhuma promoção cadastrada.</div></td></tr>`}
+    </tbody></table></div></div>`;
+}
+
+function abrirPromocao(id){
+  const semanaQueVem = new Date(Date.now() + 7*864e5 - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const p = id ? estado.produtos.find(x => x.id === id) : null;
+  const promo = p?.promocao || { precoPromocional:"", validade:semanaQueVem, destaque:false };
+  modal(p?.promocao ? "Editar promoção" : "Nova promoção", `
+    <div class="campo"><label>Produto</label>
+      <select id="pr-prod" ${p ? "disabled" : ""}>${estado.produtos.map(x => `<option value="${x.id}" ${x.id===id?"selected":""}>${esc(x.nome)} — ${real(x.preco)}</option>`).join("")}</select></div>
+    <div class="resumo-promo" id="pr-resumo"></div>
+    <div class="linha">
+      <div class="campo"><label>Preço promocional (R$) *</label><input id="pr-preco" type="number" step="0.01" min="0.01" value="${promo.precoPromocional}"></div>
+      <div class="campo"><label>Válida até *</label><input id="pr-val" type="date" min="${hojeIso()}" value="${promo.ativa === false ? semanaQueVem : promo.validade}"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="pr-dest" ${promo.destaque?"checked":""}> ⭐ Destacar na tela inicial do app</label>`,
+    async () => {
+      const pid = parseInt($("#pr-prod").value);
+      await api("PUT", `/admin/produtos/${pid}/promocao`, { precoPromocional:parseFloat($("#pr-preco").value)||0, validade:$("#pr-val").value, destaque:$("#pr-dest").checked });
+      toast("Promoção salva!"); irPara(estado.pagina);
+    });
+  const atualizar = () => {
+    const prod = estado.produtos.find(x => x.id == $("#pr-prod").value);
+    const novo = parseFloat($("#pr-preco").value);
+    const pct = novo > 0 && novo < prod.preco ? Math.round((1 - novo/prod.preco)*100) : null;
+    $("#pr-resumo").innerHTML = `Preço normal: <b>${real(prod.preco)}</b>` + (pct ? ` → desconto de <b>${pct}%</b> (economia de ${real(prod.preco-novo)})` : "");
+  };
+  $("#pr-prod").addEventListener("change", atualizar); $("#pr-preco").addEventListener("input", atualizar); atualizar();
+}
+
+async function encerrarPromocao(id){
+  const p = estado.produtos.find(x => x.id === id);
+  if (!confirm(`Encerrar a promoção de "${p.nome}"?`)) return;
+  try { await api("DELETE", `/admin/produtos/${id}/promocao`); toast("Promoção encerrada."); irPara(estado.pagina) }
+  catch(err){ toast(err.message, "erro") }
+}
+
+// ======================= CATEGORIAS =======================
+async function telaCategorias(){
+  estado.categorias = await api("GET","/categorias");
+  $("#conteudo").innerHTML = `
+    <div class="topo"><div><h1>Categorias</h1><p>Organizam os produtos no app</p></div>
+      <button class="btn btn-prim" onclick="abrirCategoria()">＋ Nova categoria</button></div>
+    <div class="painel"><div class="tabela-wrap"><table><thead><tr><th>Categoria</th><th>Ícone no app</th><th>Produtos</th><th></th></tr></thead><tbody>
+      ${estado.categorias.map(c => `<tr>
+        <td><div class="prod"><div class="thumb">${ICONES[c.icone] || "🛒"}</div><div class="n">${esc(c.nome)}</div></div></td>
+        <td>${esc(NOMES_ICONES[c.icone] || c.icone)}</td><td>${c.totalProdutos}</td>
+        <td><div class="acoes"><button class="btn btn-sec btn-peq" onclick="abrirCategoria(${c.id})">✏️ Editar</button>
+          <button class="btn btn-perigo btn-peq" onclick="excluirCategoria(${c.id})">🗑️</button></div></td></tr>`).join("")}
+    </tbody></table></div></div>`;
+}
+
+function abrirCategoria(id){
+  const c = estado.categorias.find(x => x.id === id) || { nome:"", icone:"outros" };
+  modal(id ? "Editar categoria" : "Nova categoria", `
+    <div class="campo"><label>Nome *</label><input id="c-nome" value="${esc(c.nome)}" maxlength="60"></div>
+    <div class="campo"><label>Ícone exibido no app</label><select id="c-ico">
+      ${Object.keys(ICONES).map(k => `<option value="${k}" ${k===c.icone?"selected":""}>${ICONES[k]} ${NOMES_ICONES[k]}</option>`).join("")}</select></div>`,
+    async () => {
+      await api(id ? "PUT" : "POST", id ? `/admin/categorias/${id}` : "/admin/categorias", { nome:$("#c-nome").value, icone:$("#c-ico").value });
+      toast(id ? "Categoria atualizada!" : "Categoria criada!"); irPara("categorias");
+    });
+}
+
+async function excluirCategoria(id){
+  const c = estado.categorias.find(x => x.id === id);
+  if (!confirm(`Excluir a categoria "${c.nome}"?`)) return;
+  try { await api("DELETE", `/admin/categorias/${id}`); toast("Categoria excluída."); irPara("categorias") }
+  catch(err){ toast(err.message, "erro") }
+}
+
+// ======================= CLIENTES =======================
+async function telaClientes(){
+  const lista = await api("GET","/admin/usuarios");
+  $("#conteudo").innerHTML = `
+    <div class="topo"><div><h1>Clientes</h1><p>Contas criadas pelo aplicativo</p></div></div>
+    <div class="painel"><div class="tabela-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Cadastro</th></tr></thead><tbody>
+      ${lista.map(u => `<tr><td><b>${esc(u.nome)}</b></td><td>${esc(u.email)}</td>
+        <td>${u.papel === "ADMIN" ? `<span class="badge b-laranja">Administrador</span>` : `<span class="badge b-cinza">Cliente</span>`}</td>
+        <td>${dataBr(u.criadoEm)}</td></tr>`).join("")}
+    </tbody></table></div></div>`;
+}
+
+// ======================= MODAL GENÉRICO =======================
+function modal(titulo, html, aoSalvar){
+  $("#modal-raiz").innerHTML = `
+    <div class="modal-fundo" id="m-fundo"><div class="modal">
+      <div class="modal-cab"><h3>${titulo}</h3><button class="fechar" id="m-x">×</button></div>
+      <div class="modal-corpo"><div id="m-erro" class="erro-msg oculto"></div>${html}</div>
+      <div class="modal-rodape"><button class="btn btn-sec" id="m-cancelar">Cancelar</button><button class="btn btn-prim" id="m-salvar">Salvar</button></div>
+    </div></div>`;
+  const fechar = () => $("#modal-raiz").innerHTML = "";
+  $("#m-x").onclick = fechar; $("#m-cancelar").onclick = fechar;
+  $("#m-fundo").addEventListener("mousedown", e => { if (e.target.id === "m-fundo") fechar() });
+  $("#m-salvar").onclick = async () => {
+    const b = $("#m-salvar"); b.disabled = true; b.textContent = "Salvando...";
+    try { await aoSalvar(); fechar() }
+    catch(err){ $("#m-erro").textContent = err.message; $("#m-erro").classList.remove("oculto"); b.disabled = false; b.textContent = "Salvar" }
+  };
+}
+
+// ---------- Início: recupera sessão salva ----------
+(function iniciar(){
+  const t = ler("ml_token"), u = ler("ml_usuario");
+  if (t && u){ estado.token = t; estado.usuario = JSON.parse(u); entrar(); }
+})();
+</script>
+</body>
+</html>

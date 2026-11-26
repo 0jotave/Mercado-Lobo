@@ -29,6 +29,7 @@ private fun ResultRow.toUsuarioDto() = UsuarioDto(
     id = this[Usuarios.id].value,
     nome = this[Usuarios.nome],
     email = this[Usuarios.email],
+    papel = this[Usuarios.papel],
     criadoEm = this[Usuarios.criadoEm],
 )
 
@@ -62,7 +63,7 @@ fun Route.authRoutes() {
                 }
                 Usuarios.selectAll().where { Usuarios.id eq id }.single().toUsuarioDto()
             }
-            call.respond(HttpStatusCode.Created, AuthResponse(JwtConfig.gerarToken(usuario.id, usuario.email), usuario))
+            call.respond(HttpStatusCode.Created, AuthResponse(JwtConfig.gerarToken(usuario.id, usuario.email, usuario.papel), usuario))
         }
 
         // POST /auth/login -> confere e-mail/senha e devolve o token
@@ -75,7 +76,7 @@ fun Route.authRoutes() {
                 return@post call.respond(HttpStatusCode.Unauthorized, ErroResponse("E-mail ou senha incorretos."))
             }
             val usuario = linha.toUsuarioDto()
-            call.respond(AuthResponse(JwtConfig.gerarToken(usuario.id, usuario.email), usuario))
+            call.respond(AuthResponse(JwtConfig.gerarToken(usuario.id, usuario.email, usuario.papel), usuario))
         }
     }
 

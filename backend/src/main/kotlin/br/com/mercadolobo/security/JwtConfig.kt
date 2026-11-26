@@ -8,8 +8,8 @@ import java.util.Date
 
 /** Configuração do JWT (token de acesso). */
 object JwtConfig {
-    // Em produção o segredo viria de variável de ambiente. Para o projeto acadêmico fica fixo aqui.
-    private const val SECRET = "mercado-lobo-segredo-academico-2026"
+    // No deploy, defina a variável JWT_SECRET. Localmente usa o valor padrão.
+    private val SECRET = System.getenv("JWT_SECRET") ?: "mercado-lobo-segredo-academico-2026"
     private const val ISSUER = "mercado-lobo-api"
     const val REALM = "mercado-lobo"
     private const val VALIDADE_MS = 24L * 60 * 60 * 1000 // 24 horas
@@ -18,12 +18,13 @@ object JwtConfig {
 
     val verifier: JWTVerifier = JWT.require(algoritmo).withIssuer(ISSUER).build()
 
-    /** Gera um token com o id e o e-mail do usuário. */
-    fun gerarToken(userId: Int, email: String): String =
+    /** Gera um token com id, e-mail e papel (CLIENTE/ADMIN) do usuário. */
+    fun gerarToken(userId: Int, email: String, papel: String): String =
         JWT.create()
             .withIssuer(ISSUER)
             .withClaim("userId", userId)
             .withClaim("email", email)
+            .withClaim("papel", papel)
             .withExpiresAt(Date(System.currentTimeMillis() + VALIDADE_MS))
             .sign(algoritmo)
 }

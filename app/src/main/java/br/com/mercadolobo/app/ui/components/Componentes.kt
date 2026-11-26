@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.SubcomposeAsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -142,7 +144,20 @@ fun ImagemProduto(produto: Produto, tamanho: Int, modifier: Modifier = Modifier,
         modifier = modifier.clip(RoundedCornerShape(12.dp)).background(fundo),
         contentAlignment = Alignment.Center,
     ) {
-        Text(produto.imagem, fontSize = tamanho.sp)
+        val url = produto.imagemUrl.orEmpty()
+        if (url.isBlank()) {
+            Text(produto.imagem, fontSize = tamanho.sp)
+        } else {
+            // Foto real por link. Enquanto carrega (ou se o link falhar) mostra o emoji.
+            SubcomposeAsyncImage(
+                model = url,
+                contentDescription = produto.nome,
+                contentScale = ContentScale.Fit,
+                loading = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(produto.imagem, fontSize = tamanho.sp) } },
+                error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(produto.imagem, fontSize = tamanho.sp) } },
+                modifier = Modifier.fillMaxSize().padding(6.dp),
+            )
+        }
     }
 }
 

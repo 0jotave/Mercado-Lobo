@@ -19,6 +19,8 @@ Aplicativo Android de **vitrine digital** para um supermercado: o cliente cria a
 | **App Android** (`app/`) | Kotlin, Jetpack Compose (Material 3), Navigation Compose, ViewModel (MVVM), Retrofit + Gson, OkHttp |
 | **API** (`backend/`) | Kotlin, Ktor 2 (Netty), kotlinx.serialization, JWT (`ktor-server-auth-jwt`), BCrypt (`jbcrypt`) |
 | **Banco de dados** | SQLite (arquivo único `backend/mercadolobo.db`) acessado com Exposed |
+| **Painel do dono** | Página web (HTML + JavaScript) servida pela própria API em `/painel` |
+| **Deploy** | Docker + Railway (SQLite em volume persistente) |
 
 ## 📁 Estrutura
 
@@ -44,9 +46,9 @@ Mercado-Lobo/
 
 ## 🗄️ Modelo de dados
 
-- **usuarios**: id, nome, email (único), senha_hash (BCrypt), criado_em
+- **usuarios**: id, nome, email (único), senha_hash (BCrypt), papel (`CLIENTE` ou `ADMIN`), criado_em
 - **categorias**: id, nome, icone
-- **produtos**: id, nome, descricao, preco, imagem (emoji), unidade, categoria_id
+- **produtos**: id, nome, descricao, preco, imagem (emoji), imagem_url (link da foto), unidade, categoria_id
 - **promocoes**: id, produto_id, preco_promocional, percentual_desconto, validade, destaque
 
 O seed cria **7 categorias**, **37 produtos** reais de mercado, **14 promoções** (com validade calculada a partir do dia em que o banco é criado) e o usuário de teste.
@@ -90,13 +92,28 @@ O app acessa a API em `http://127.0.0.1:8080/`. Para o celular (ou emulador) enx
 3. Conecte o cabo, aceite "Permitir depuração USB" no celular.
 4. Rode o comando `adb reverse` acima e clique em **Run ▶** com o celular selecionado.
 
-## 👤 Usuário de teste
+## 👤 Usuários
 
-| E-mail | Senha |
-|---|---|
-| `teste@mercadolobo.com` | `123456` |
+| Perfil | E-mail | Senha | Onde usar |
+|---|---|---|---|
+| Dono do mercado (ADMIN) | `admin@mercadolobo.com` | `lobo@2026` | Painel web `/painel` (e no app, atalho no Perfil) |
+| Cliente de demonstração | `teste@mercadolobo.com` | `123456` | App |
 
-Na tela de login, o botão **"Usar conta de teste"** preenche esses dados automaticamente.
+No deploy, o login do administrador pode ser trocado pelas variáveis `ADMIN_EMAIL` e `ADMIN_SENHA`. Elas só valem para o primeiro start, quando o admin ainda não existe no banco.
+
+## 🧑‍💼 Painel do dono do mercado
+
+Acesse **`http://localhost:8080/painel`** (ou `https://SEU-APP.up.railway.app/painel`) e entre com o usuário ADMIN. O painel tem:
+
+- **Visão geral**: total de produtos, categorias, promoções ativas, clientes e produtos sem foto
+- **Produtos**: busca, filtro por categoria, cadastro, edição, exclusão e **link da foto** com pré-visualização
+- **Promoções**: criar, editar e encerrar. O desconto é calculado sozinho, e a promoção pode ir para o destaque da Home
+- **Categorias**: criar, editar e excluir (só categorias sem produtos)
+- **Clientes**: lista de contas criadas no app
+
+As alterações aparecem no app na hora: basta reabrir a tela.
+
+> **Fotos dos produtos:** no Google Imagens, clique com o botão direito na foto → *Copiar endereço da imagem* e cole no campo **Link da foto**. Enquanto um produto não tem foto, o app mostra o emoji dele.
 
 ---
 
@@ -114,8 +131,15 @@ Base: `http://localhost:8080` (no emulador: `http://10.0.2.2:8080`)
 | GET | `/produtos?busca=&categoriaId=&somentePromocao=` | 🔒 JWT | Lista produtos com busca (ignora acentos) e filtro por categoria |
 | GET | `/produtos/{id}` | 🔒 JWT | Detalhe de um produto |
 | GET | `/promocoes` | 🔒 JWT | Produtos com promoção válida, do maior para o menor desconto |
+| GET | `/admin/resumo` | 👑 ADMIN | Números do dashboard |
+| GET/POST | `/admin/produtos` | 👑 ADMIN | Lista todos / cadastra produto |
+| PUT/DELETE | `/admin/produtos/{id}` | 👑 ADMIN | Edita / exclui produto |
+| PUT/DELETE | `/admin/produtos/{id}/promocao` | 👑 ADMIN | Cria ou altera / encerra a promoção do produto |
+| POST/PUT/DELETE | `/admin/categorias[/{id}]` | 👑 ADMIN | Gerencia categorias |
+| GET | `/admin/usuarios` | 👑 ADMIN | Lista as contas |
+| GET | `/painel` | — | Painel web do dono |
 
-Rotas 🔒 exigem o header `Authorization: Bearer <token>`. O token vale 24h.
+Rotas 🔒 exigem o header `Authorization: Bearer <token>`, e as rotas 👑 exigem um token de usuário **ADMIN**; os demais recebem 403. O token vale 24h e carrega o papel do usuário.
 
 **Segurança:**
 - As senhas são salvas só como **hash BCrypt**, nunca em texto puro.
@@ -139,6 +163,19 @@ curl http://localhost:8080/promocoes -H "Authorization: Bearer SEU_TOKEN"
 7. **Ofertas**: todas as promoções ativas
 8. **Perfil**: dados do usuário e opção de sair
 9. **Sobre nós**: história, missão e contato do mercado
+
+## ☁️ Deploy no Railway (acesso de qualquer lugar)
+
+1. Entre em **railway.com** com a conta do GitHub. A conta nova ganha trial de 30 dias com US$ 5 e não pede cartão.
+2. Clique em **New Project → Deploy from GitHub repo** e escolha **Mercado-Lobo**.
+3. No serviço criado, vá em **Settings → Source → Root Directory** e coloque `/backend`. O Railway acha o `Dockerfile` sozinho.
+4. Clique com o botão direito no serviço → **Attach Volume** → **Mount path:** `/data`. É aqui que o SQLite fica salvo.
+5. Em **Variables**, adicione `JWT_SECRET` com qualquer texto longo. Opcionalmente, adicione também `ADMIN_EMAIL` e `ADMIN_SENHA`.
+6. Em **Settings → Networking**, clique em **Generate Domain**. Se perguntar a porta, informe **8080**.
+7. Teste no navegador `https://SEU-APP.up.railway.app/` e `/painel`.
+8. No app, troque `API_URL` em `app/gradle.properties` pela URL do Railway (terminando com `/`) e rode de novo.
+
+> No plano gratuito o serviço pode "dormir" quando fica sem uso. Abra a URL no navegador uns minutos antes da apresentação para acordá-lo.
 
 ## 🛠️ Problemas comuns
 

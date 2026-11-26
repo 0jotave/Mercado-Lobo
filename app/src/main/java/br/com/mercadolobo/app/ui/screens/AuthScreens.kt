@@ -205,13 +205,6 @@ fun LoginScreen(vm: AuthViewModel, onLogado: () -> Unit, onCriarConta: () -> Uni
                 }
             }
 
-            // Atalho para a apresentação: preenche o usuário de teste do seed
-            TextButton(
-                onClick = { email = "teste@mercadolobo.com"; senha = "123456" },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            ) {
-                Text("Usar conta de teste", color = CinzaTexto, fontSize = 13.sp)
-            }
         }
     }
 }

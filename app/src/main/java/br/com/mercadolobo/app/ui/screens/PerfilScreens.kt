@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -44,11 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import br.com.mercadolobo.app.BuildConfig
 import br.com.mercadolobo.app.R
 import br.com.mercadolobo.app.data.Sessao
 import br.com.mercadolobo.app.ui.components.Avatar
@@ -67,6 +70,7 @@ import br.com.mercadolobo.app.ui.theme.Preto
 fun PerfilScreen(onOfertas: () -> Unit, onSobre: () -> Unit, onSair: () -> Unit) {
     val usuario = Sessao.usuario
     var confirmarSaida by remember { mutableStateOf(false) }
+    val navegador = LocalUriHandler.current
 
     Column(Modifier.fillMaxSize().background(Branco).verticalScroll(rememberScrollState())) {
         // Cabeçalho laranja com avatar
@@ -88,6 +92,12 @@ fun PerfilScreen(onOfertas: () -> Unit, onSobre: () -> Unit, onSair: () -> Unit)
         }
 
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Só o dono do mercado (ADMIN) vê o atalho para o painel web
+            if (usuario?.papel == "ADMIN") {
+                OpcaoPerfil(Icons.Filled.AdminPanelSettings, "Painel do dono", "Gerenciar produtos e promoções no navegador") {
+                    navegador.openUri(BuildConfig.API_URL + "painel/")
+                }
+            }
             OpcaoPerfil(Icons.Filled.LocalOffer, "Minhas ofertas", "Veja as promoções da semana", onOfertas)
             OpcaoPerfil(Icons.Filled.Info, "Sobre nós", "Conheça o Mercado Lobo", onSobre)
             OpcaoPerfil(Icons.AutoMirrored.Filled.Logout, "Sair", "Encerrar a sessão neste aparelho") { confirmarSaida = true }
