@@ -15,9 +15,11 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        // Endereço da API. 10.0.2.2 = "localhost" do computador visto de dentro do emulador.
-        // Se for usar celular físico, troque pelo IP do notebook na rede (ex: http://192.168.0.10:8080/)
-        buildConfigField("String", "API_URL", "\"http://10.0.2.2:8080/\"")
+        // Endereço da API. Funciona no CELULAR via USB e no EMULADOR, desde que antes você rode:
+        //   adb reverse tcp:8080 tcp:8080
+        // (isso faz a porta 8080 do celular apontar para a porta 8080 do computador)
+        // Alternativa só para emulador: "http://10.0.2.2:8080/"
+        buildConfigField("String", "API_URL", "\"http://127.0.0.1:8080/\"")
     }
 
     buildTypes {

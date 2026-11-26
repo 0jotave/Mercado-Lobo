@@ -78,7 +78,17 @@ gradlew.bat run
 3. Crie ou inicie um emulador (**Device Manager**, API 24 ou mais nova).
 4. Clique em **Run ▶**.
 
-O app acessa a API em `http://10.0.2.2:8080/`, que é o endereço do seu computador visto de dentro do emulador. Para usar um **celular físico**, troque `API_URL` em `app/build.gradle.kts` pelo IP do notebook na rede Wi-Fi (ex.: `http://192.168.0.15:8080/`).
+O app acessa a API em `http://127.0.0.1:8080/`. Para o celular (ou emulador) enxergar a API do computador, rode **uma vez a cada conexão do aparelho**:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8080 tcp:8080
+```
+
+### Rodando em celular físico (USB)
+1. No celular: **Configurações → Sobre o telefone** → toque 7x em **Número da versão** (ativa o modo desenvolvedor).
+2. **Configurações → Opções do desenvolvedor** → ative **Depuração USB**.
+3. Conecte o cabo, aceite "Permitir depuração USB" no celular.
+4. Rode o comando `adb reverse` acima e clique em **Run ▶** com o celular selecionado.
 
 ## 👤 Usuário de teste
 
