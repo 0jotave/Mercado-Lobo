@@ -62,11 +62,15 @@ class CatalogoViewModel : ViewModel() {
     private val _produto = MutableStateFlow<UiState<Produto>>(UiState.Carregando)
     val produto: StateFlow<UiState<Produto>> = _produto
 
-    /** Carrega categorias e promoções (Home, Categorias e Ofertas). */
+    /**
+     * Carrega categorias e promoções (Home, Categorias e Ofertas).
+     * É chamado toda vez que essas telas abrem, então alterações feitas no
+     * painel do dono aparecem ao voltar para a tela. Se já havia dados, eles
+     * continuam visíveis enquanto a atualização acontece (sem "piscar").
+     */
     fun carregarVitrine(forcar: Boolean = false) {
-        if (!forcar && _categorias.value is UiState.Sucesso && _promocoes.value is UiState.Sucesso) return
-        carregar(_categorias) { ApiClient.api.categorias() }
-        carregar(_promocoes) { ApiClient.api.promocoes() }
+        carregar(_categorias, silencioso = !forcar) { ApiClient.api.categorias() }
+        carregar(_promocoes, silencioso = !forcar) { ApiClient.api.promocoes() }
     }
 
     fun buscarProdutos(busca: String?, categoriaId: Int?) =
@@ -74,14 +78,19 @@ class CatalogoViewModel : ViewModel() {
 
     fun carregarProduto(id: Int) = carregar(_produto) { ApiClient.api.produto(id) }
 
-    /** Função genérica: mostra "carregando", chama a API e guarda sucesso ou erro. */
-    private fun <T> carregar(estado: MutableStateFlow<UiState<T>>, chamada: suspend () -> T) {
+    /**
+     * Função genérica: chama a API e guarda sucesso ou erro.
+     * silencioso = true: se já existem dados na tela, atualiza "por trás" sem mostrar carregando
+     * e, se a atualização falhar, mantém os dados que já estavam visíveis.
+     */
+    private fun <T> carregar(estado: MutableStateFlow<UiState<T>>, silencioso: Boolean = false, chamada: suspend () -> T) {
         viewModelScope.launch {
-            estado.value = UiState.Carregando
-            estado.value = try {
-                UiState.Sucesso(chamada())
+            val jaTinhaDados = estado.value is UiState.Sucesso
+            if (!(silencioso && jaTinhaDados)) estado.value = UiState.Carregando
+            try {
+                estado.value = UiState.Sucesso(chamada())
             } catch (e: Exception) {
-                UiState.Erro(mensagemDeErro(e))
+                if (!(silencioso && jaTinhaDados)) estado.value = UiState.Erro(mensagemDeErro(e))
             }
         }
     }
