@@ -1,26 +1,40 @@
 package br.com.mercadolobo.app
 
+import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -43,8 +57,12 @@ import br.com.mercadolobo.app.ui.screens.PerfilScreen
 import br.com.mercadolobo.app.ui.screens.ProdutosScreen
 import br.com.mercadolobo.app.ui.screens.SobreScreen
 import br.com.mercadolobo.app.ui.theme.Branco
+import br.com.mercadolobo.app.ui.theme.CinzaBorda
+import br.com.mercadolobo.app.ui.theme.FundoApp
 import br.com.mercadolobo.app.ui.theme.CinzaTexto
 import br.com.mercadolobo.app.ui.theme.Laranja
+import br.com.mercadolobo.app.ui.theme.LaranjaClaro
+import br.com.mercadolobo.app.ui.theme.LaranjaEscuro
 import br.com.mercadolobo.app.ui.theme.MercadoLoboTheme
 
 class MainActivity : ComponentActivity() {
@@ -76,13 +94,14 @@ object Rotas {
     fun produto(id: Int) = "produto/$id"
 }
 
-private data class Aba(val rota: String, val rotulo: String, val icone: ImageVector)
+/** Aba da barra inferior: ícone preenchido quando selecionada, contornado quando não. */
+private data class Aba(val rota: String, val rotulo: String, val icone: ImageVector, val iconeInativo: ImageVector)
 
 private val abas = listOf(
-    Aba(Rotas.HOME, "Início", Icons.Filled.Home),
-    Aba(Rotas.CATEGORIAS, "Categorias", Icons.Filled.GridView),
-    Aba(Rotas.OFERTAS, "Ofertas", Icons.Filled.LocalOffer),
-    Aba(Rotas.PERFIL, "Perfil", Icons.Filled.Person),
+    Aba(Rotas.HOME, "Início", Icons.Filled.Home, Icons.Outlined.Home),
+    Aba(Rotas.CATEGORIAS, "Categorias", Icons.Filled.GridView, Icons.Outlined.GridView),
+    Aba(Rotas.OFERTAS, "Ofertas", Icons.Filled.LocalOffer, Icons.Outlined.LocalOffer),
+    Aba(Rotas.PERFIL, "Perfil", Icons.Filled.Person, Icons.Outlined.Person),
 )
 
 @Composable
@@ -96,8 +115,19 @@ fun AppMercadoLobo() {
     val rotaAtual = entradaAtual?.destination?.route
     val mostrarBarra = abas.any { it.rota == rotaAtual }
 
+    // Barra de status: laranja na abertura (identidade) e branca com ícones escuros no resto do app
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        val naAbertura = rotaAtual == null || rotaAtual == Rotas.INICIO
+        SideEffect {
+            val janela = (view.context as Activity).window
+            janela.statusBarColor = (if (naAbertura) Laranja else Branco).toArgb()
+            WindowCompat.getInsetsController(janela, view).isAppearanceLightStatusBars = !naAbertura
+        }
+    }
+
     Scaffold(
-        containerColor = Branco,
+        containerColor = FundoApp,
         bottomBar = { if (mostrarBarra) BarraInferior(rotaAtual) { nav.irParaAba(it) } },
     ) { padding ->
         NavHost(nav, startDestination = Rotas.INICIO, modifier = Modifier.padding(padding)) {
@@ -178,21 +208,31 @@ fun AppMercadoLobo() {
 
 @Composable
 private fun BarraInferior(rotaAtual: String?, onClick: (String) -> Unit) {
-    NavigationBar(containerColor = Branco) {
-        abas.forEach { aba ->
-            NavigationBarItem(
-                selected = rotaAtual == aba.rota,
-                onClick = { onClick(aba.rota) },
-                icon = { Icon(aba.icone, contentDescription = aba.rotulo) },
-                label = { Text(aba.rotulo) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Laranja,
-                    selectedTextColor = Laranja,
-                    unselectedIconColor = CinzaTexto,
-                    unselectedTextColor = CinzaTexto,
-                    indicatorColor = Color.Transparent,
-                ),
-            )
+    Column {
+        HorizontalDivider(color = CinzaBorda, thickness = 1.dp)
+        NavigationBar(containerColor = Branco, tonalElevation = 0.dp) {
+            abas.forEach { aba ->
+                val selecionada = rotaAtual == aba.rota
+                NavigationBarItem(
+                    selected = selecionada,
+                    onClick = { onClick(aba.rota) },
+                    icon = { Icon(if (selecionada) aba.icone else aba.iconeInativo, contentDescription = aba.rotulo) },
+                    label = {
+                        Text(
+                            aba.rotulo,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selecionada) FontWeight.Bold else FontWeight.Medium,
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = LaranjaEscuro,
+                        selectedTextColor = LaranjaEscuro,
+                        unselectedIconColor = CinzaTexto,
+                        unselectedTextColor = CinzaTexto,
+                        indicatorColor = LaranjaClaro,
+                    ),
+                )
+            }
         }
     }
 }

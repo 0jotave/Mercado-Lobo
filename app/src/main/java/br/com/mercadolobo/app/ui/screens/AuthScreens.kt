@@ -2,6 +2,7 @@ package br.com.mercadolobo.app.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,20 +21,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -59,75 +63,77 @@ import br.com.mercadolobo.app.data.AuthViewModel
 import br.com.mercadolobo.app.ui.components.BotaoLaranja
 import br.com.mercadolobo.app.ui.theme.Branco
 import br.com.mercadolobo.app.ui.theme.CinzaBorda
+import br.com.mercadolobo.app.ui.theme.CinzaClaroTexto
 import br.com.mercadolobo.app.ui.theme.CinzaTexto
+import br.com.mercadolobo.app.ui.theme.Espaco
 import br.com.mercadolobo.app.ui.theme.Laranja
-import br.com.mercadolobo.app.ui.theme.LaranjaClaro
+import br.com.mercadolobo.app.ui.theme.LaranjaEscuro
 import br.com.mercadolobo.app.ui.theme.Preto
+import br.com.mercadolobo.app.ui.theme.Raio
+import br.com.mercadolobo.app.ui.theme.VermelhoClaro
+import br.com.mercadolobo.app.ui.theme.VermelhoErro
 
-// =============================================================== TELA DE INÍCIO (splash com logo)
+// =============================================================== TELA DE INÍCIO (abertura com o logo)
 
 @Composable
 fun InicioScreen(onComecar: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Laranja)) {
-        // Lobo gigante e transparente no fundo (efeito decorativo do mockup)
+        // Lobo grande e translúcido ao fundo (textura da marca)
         Image(
             painter = painterResource(R.drawable.logo_lobo),
             contentDescription = null,
-            modifier = Modifier.size(420.dp).align(Alignment.BottomStart).offset(x = (-120).dp, y = 120.dp).alpha(0.08f),
+            modifier = Modifier.size(440.dp).align(Alignment.BottomEnd).offset(x = 140.dp, y = 110.dp).alpha(0.07f),
         )
 
         Column(
-            Modifier.fillMaxSize().padding(28.dp),
+            Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
             Image(
                 painter = painterResource(R.drawable.logo_mercado_lobo),
-                contentDescription = "Logo Mercado Lobo",
-                modifier = Modifier.fillMaxWidth(0.75f),
+                contentDescription = "Mercado Lobo",
+                modifier = Modifier.fillMaxWidth(0.72f),
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Espaco.xxl))
             Text(
                 "O seu mercado,\nsempre por perto!",
                 color = Preto,
-                fontSize = 20.sp,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
-                lineHeight = 28.sp,
             )
-            Spacer(Modifier.weight(1.2f))
+            Spacer(Modifier.weight(1.3f))
+
             Button(
                 onClick = onComecar,
-                shape = RoundedCornerShape(40.dp),
+                shape = RoundedCornerShape(Raio.grande),
                 colors = ButtonDefaults.buttonColors(containerColor = Preto, contentColor = Branco),
-                modifier = Modifier.fillMaxWidth().height(62.dp),
+                modifier = Modifier.fillMaxWidth().height(60.dp),
             ) {
-                Text("Começar", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.width(12.dp))
+                Text("Começar", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.width(Espaco.md))
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Espaco.md))
+            Text("Preços e ofertas na palma da sua mão", color = Preto.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(Espaco.sm))
         }
     }
 }
 
-// =============================================================== Cabeçalho laranja das telas de login/cadastro
+// =============================================================== Peças compartilhadas de login/cadastro
 
+/** Logo + nome da marca, usados no topo das telas de acesso. */
 @Composable
-private fun CabecalhoAuth(titulo: String, subtitulo: String) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-            .background(Laranja)
-            .padding(top = 28.dp, bottom = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(painterResource(R.drawable.logo_lobo), contentDescription = "Logo", modifier = Modifier.size(96.dp))
-        Spacer(Modifier.height(8.dp))
-        Text("MERCADO LOBO", color = Preto, fontWeight = FontWeight.Black, fontSize = 20.sp, letterSpacing = 2.sp)
-        Spacer(Modifier.height(16.dp))
-        Text(titulo, color = Branco, fontWeight = FontWeight.Bold, fontSize = 26.sp)
-        Text(subtitulo, color = Branco.copy(alpha = 0.9f), fontSize = 14.sp)
+private fun MarcaCompacta() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.logo_lobo), contentDescription = "Mercado Lobo", modifier = Modifier.size(52.dp))
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text("MERCADO", color = Preto, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, letterSpacing = 2.sp)
+            Text("LOBO", color = Laranja, fontWeight = FontWeight.Black, fontSize = 26.sp, lineHeight = 26.sp)
+        }
     }
 }
 
@@ -137,45 +143,84 @@ private fun Campo(
     onValor: (String) -> Unit,
     rotulo: String,
     icone: ImageVector,
+    placeholder: String,
     senha: Boolean = false,
     teclado: KeyboardType = KeyboardType.Text,
+    ajuda: String? = null,
 ) {
     var mostrar by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = valor,
-        onValueChange = onValor,
-        label = { Text(rotulo) },
-        leadingIcon = { Icon(icone, contentDescription = null) },
-        trailingIcon = if (senha) {
-            {
-                IconButton(onClick = { mostrar = !mostrar }) {
-                    Icon(if (mostrar) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = "Mostrar senha")
+    Column(Modifier.fillMaxWidth()) {
+        Text(rotulo, style = MaterialTheme.typography.labelMedium, color = Preto, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = valor,
+            onValueChange = onValor,
+            placeholder = { Text(placeholder, color = CinzaClaroTexto) },
+            leadingIcon = { Icon(icone, contentDescription = null) },
+            trailingIcon = if (senha) {
+                {
+                    IconButton(onClick = { mostrar = !mostrar }) {
+                        Icon(
+                            if (mostrar) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = if (mostrar) "Ocultar senha" else "Mostrar senha",
+                        )
+                    }
                 }
-            }
-        } else null,
-        visualTransformation = if (senha && !mostrar) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = if (senha) KeyboardType.Password else teclado),
-        singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Laranja,
-            unfocusedBorderColor = CinzaBorda,
-            focusedLabelColor = Laranja,
-            focusedLeadingIconColor = Laranja,
-            cursorColor = Laranja,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    )
+            } else null,
+            visualTransformation = if (senha && !mostrar) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (senha) KeyboardType.Password else teclado,
+                imeAction = ImeAction.Next,
+            ),
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge,
+            shape = RoundedCornerShape(Raio.medio),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Laranja,
+                unfocusedBorderColor = CinzaBorda,
+                focusedLeadingIconColor = Laranja,
+                unfocusedLeadingIconColor = CinzaTexto,
+                focusedTrailingIconColor = CinzaTexto,
+                unfocusedTrailingIconColor = CinzaTexto,
+                focusedContainerColor = Branco,
+                unfocusedContainerColor = Branco,
+                cursorColor = Laranja,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (ajuda != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(ajuda, style = MaterialTheme.typography.bodySmall, color = CinzaTexto)
+        }
+    }
 }
 
 @Composable
 private fun CaixaErro(mensagem: String?) {
     if (mensagem != null) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(Raio.medio)).background(VermelhoClaro).padding(Espaco.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = VermelhoErro, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(Espaco.sm))
+            Text(mensagem, color = VermelhoErro, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Rodapé "Pergunta? Ação" das telas de acesso. */
+@Composable
+private fun RodapeAcesso(pergunta: String, acao: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Text(pergunta, color = CinzaTexto, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.width(4.dp))
         Text(
-            mensagem,
-            color = Preto,
-            fontSize = 14.sp,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LaranjaClaro).padding(12.dp),
+            acao,
+            color = LaranjaEscuro,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
         )
     }
 }
@@ -189,23 +234,34 @@ fun LoginScreen(vm: AuthViewModel, onLogado: () -> Unit, onCriarConta: () -> Uni
     val carregando by vm.carregando.collectAsState()
     val erro by vm.erro.collectAsState()
 
-    Column(Modifier.fillMaxSize().background(Branco).verticalScroll(rememberScrollState()).imePadding()) {
-        CabecalhoAuth("Entrar", "Acesse as ofertas do seu mercado")
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Branco)
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = 24.dp),
+    ) {
+        Spacer(Modifier.height(40.dp))
+        MarcaCompacta()
+        Spacer(Modifier.height(36.dp))
 
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Campo(email, { email = it }, "E-mail", Icons.Filled.Email, teclado = KeyboardType.Email)
-            Campo(senha, { senha = it }, "Senha", Icons.Filled.Lock, senha = true)
+        Text("Bem-vindo de volta", style = MaterialTheme.typography.headlineSmall, color = Preto)
+        Spacer(Modifier.height(6.dp))
+        Text("Entre para ver os preços e as ofertas da semana.", style = MaterialTheme.typography.bodyLarge, color = CinzaTexto)
+        Spacer(Modifier.height(28.dp))
+
+        Column(verticalArrangement = Arrangement.spacedBy(Espaco.lg)) {
+            Campo(email, { email = it }, "E-mail", Icons.Outlined.Email, "seuemail@exemplo.com", teclado = KeyboardType.Email)
+            Campo(senha, { senha = it }, "Senha", Icons.Outlined.Lock, "Digite sua senha", senha = true)
             CaixaErro(erro)
-            BotaoLaranja("Entrar", onClick = { vm.login(email, senha, onLogado) }, carregando = carregando, modifier = Modifier.fillMaxWidth())
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text("Não tem conta?", color = CinzaTexto)
-                TextButton(onClick = { vm.limparErro(); onCriarConta() }) {
-                    Text("Criar conta", color = Laranja, fontWeight = FontWeight.Bold)
-                }
-            }
-
         }
+
+        Spacer(Modifier.height(Espaco.xxl))
+        BotaoLaranja("Entrar", onClick = { vm.login(email, senha, onLogado) }, carregando = carregando, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(Espaco.lg))
+        RodapeAcesso("Ainda não tem conta?", "Criar conta") { vm.limparErro(); onCriarConta() }
+        Spacer(Modifier.height(32.dp))
     }
 }
 
@@ -220,27 +276,44 @@ fun CadastroScreen(vm: AuthViewModel, onCadastrado: () -> Unit, onVoltarLogin: (
     val carregando by vm.carregando.collectAsState()
     val erro by vm.erro.collectAsState()
 
-    Column(Modifier.fillMaxSize().background(Branco).verticalScroll(rememberScrollState()).imePadding()) {
-        CabecalhoAuth("Criar conta", "Cadastre-se para ver preços e promoções")
-
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Campo(nome, { nome = it }, "Nome completo", Icons.Filled.Person)
-            Campo(email, { email = it }, "E-mail", Icons.Filled.Email, teclado = KeyboardType.Email)
-            Campo(senha, { senha = it }, "Senha (mín. 6 caracteres)", Icons.Filled.Lock, senha = true)
-            Campo(confirmar, { confirmar = it }, "Confirmar senha", Icons.Filled.Lock, senha = true)
-            CaixaErro(erro)
-            BotaoLaranja(
-                "Criar conta",
-                onClick = { vm.cadastrar(nome, email, senha, confirmar, onCadastrado) },
-                carregando = carregando,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text("Já tem conta?", color = CinzaTexto)
-                TextButton(onClick = { vm.limparErro(); onVoltarLogin() }) {
-                    Text("Entrar", color = Laranja, fontWeight = FontWeight.Bold)
-                }
-            }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Branco)
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = 24.dp),
+    ) {
+        Spacer(Modifier.height(Espaco.md))
+        IconButton(onClick = { vm.limparErro(); onVoltarLogin() }, modifier = Modifier.offset(x = (-12).dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Preto)
         }
+        Spacer(Modifier.height(Espaco.sm))
+        MarcaCompacta()
+        Spacer(Modifier.height(28.dp))
+
+        Text("Criar sua conta", style = MaterialTheme.typography.headlineSmall, color = Preto)
+        Spacer(Modifier.height(6.dp))
+        Text("Leva menos de um minuto e é gratuito.", style = MaterialTheme.typography.bodyLarge, color = CinzaTexto)
+        Spacer(Modifier.height(Espaco.xxl))
+
+        Column(verticalArrangement = Arrangement.spacedBy(Espaco.lg)) {
+            Campo(nome, { nome = it }, "Nome completo", Icons.Outlined.Person, "Como devemos te chamar?")
+            Campo(email, { email = it }, "E-mail", Icons.Outlined.Email, "seuemail@exemplo.com", teclado = KeyboardType.Email)
+            Campo(senha, { senha = it }, "Senha", Icons.Outlined.Lock, "Crie uma senha", senha = true, ajuda = "Mínimo de 6 caracteres")
+            Campo(confirmar, { confirmar = it }, "Confirmar senha", Icons.Outlined.Lock, "Repita a senha", senha = true)
+            CaixaErro(erro)
+        }
+
+        Spacer(Modifier.height(Espaco.xxl))
+        BotaoLaranja(
+            "Criar conta",
+            onClick = { vm.cadastrar(nome, email, senha, confirmar, onCadastrado) },
+            carregando = carregando,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(Espaco.lg))
+        RodapeAcesso("Já tem conta?", "Entrar") { vm.limparErro(); onVoltarLogin() }
+        Spacer(Modifier.height(32.dp))
     }
 }

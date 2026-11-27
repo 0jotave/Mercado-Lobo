@@ -4,6 +4,7 @@ package br.com.mercadolobo.app.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,30 +15,33 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalOffer
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,36 +53,52 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.mercadolobo.app.R
-import br.com.mercadolobo.app.data.Categoria
 import br.com.mercadolobo.app.data.CatalogoViewModel
+import br.com.mercadolobo.app.data.Categoria
 import br.com.mercadolobo.app.data.Produto
+import br.com.mercadolobo.app.data.Sessao
 import br.com.mercadolobo.app.data.UiState
-import br.com.mercadolobo.app.ui.components.BarraLaranja
+import br.com.mercadolobo.app.ui.components.BarraTopo
+import br.com.mercadolobo.app.ui.components.BlocoEsqueleto
 import br.com.mercadolobo.app.ui.components.CampoBusca
 import br.com.mercadolobo.app.ui.components.CardProduto
+import br.com.mercadolobo.app.ui.components.CardProdutoEsqueleto
+import br.com.mercadolobo.app.ui.components.CartaoBranco
 import br.com.mercadolobo.app.ui.components.ConteudoEstado
+import br.com.mercadolobo.app.ui.components.EstadoVazio
 import br.com.mercadolobo.app.ui.components.IconeQuadrado
 import br.com.mercadolobo.app.ui.components.ImagemProduto
 import br.com.mercadolobo.app.ui.components.LinhaInfo
-import br.com.mercadolobo.app.ui.components.MensagemVazia
 import br.com.mercadolobo.app.ui.components.Precos
 import br.com.mercadolobo.app.ui.components.SeloDesconto
+import br.com.mercadolobo.app.ui.components.TituloSecao
 import br.com.mercadolobo.app.ui.components.dataBr
 import br.com.mercadolobo.app.ui.components.emReais
 import br.com.mercadolobo.app.ui.components.iconeCategoria
 import br.com.mercadolobo.app.ui.theme.Branco
+import br.com.mercadolobo.app.ui.theme.CinzaBorda
+import br.com.mercadolobo.app.ui.theme.CinzaClaroTexto
 import br.com.mercadolobo.app.ui.theme.CinzaFundo
 import br.com.mercadolobo.app.ui.theme.CinzaTexto
+import br.com.mercadolobo.app.ui.theme.Espaco
+import br.com.mercadolobo.app.ui.theme.FundoApp
 import br.com.mercadolobo.app.ui.theme.Laranja
 import br.com.mercadolobo.app.ui.theme.LaranjaClaro
+import br.com.mercadolobo.app.ui.theme.LaranjaEscuro
 import br.com.mercadolobo.app.ui.theme.Preto
+import br.com.mercadolobo.app.ui.theme.Raio
+import br.com.mercadolobo.app.ui.theme.VerdeClaro
+import br.com.mercadolobo.app.ui.theme.VerdeOk
 
 // =============================================================== HOME
 
@@ -96,92 +116,160 @@ fun HomeScreen(
     val categorias by vm.categorias.collectAsState()
     val promocoes by vm.promocoes.collectAsState()
     var busca by rememberSaveable { mutableStateOf("") }
+    val primeiroNome = Sessao.usuario?.nome?.trim()?.substringBefore(" ").orEmpty()
+    val maiorDesconto = (promocoes as? UiState.Sucesso<List<Produto>>)?.dados
+        ?.mapNotNull { it.promocao?.percentualDesconto }?.maxOrNull()
 
-    Column(Modifier.fillMaxSize().background(Branco).verticalScroll(rememberScrollState())) {
-        // ----- Cabeçalho com logo
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.logo_lobo), contentDescription = "Logo", modifier = Modifier.size(58.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("MERCADO", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Preto, letterSpacing = 1.sp)
-                Text("LOBO", fontWeight = FontWeight.Black, fontSize = 34.sp, color = Laranja, lineHeight = 34.sp)
+    Column(Modifier.fillMaxSize().background(FundoApp).verticalScroll(rememberScrollState())) {
+
+        // ----- Cabeçalho branco: marca, saudação e busca
+        Column(Modifier.fillMaxWidth().background(Branco).padding(start = Espaco.tela, end = Espaco.tela, top = Espaco.md, bottom = Espaco.xl)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.logo_lobo), contentDescription = "Mercado Lobo", modifier = Modifier.size(42.dp))
+                Spacer(Modifier.width(Espaco.sm))
+                Column(Modifier.weight(1f)) {
+                    Text("MERCADO", fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, color = Preto, letterSpacing = 2.sp)
+                    Text("LOBO", fontWeight = FontWeight.Black, fontSize = 22.sp, color = Laranja, lineHeight = 22.sp)
+                }
+                IconButton(
+                    onClick = onSobre,
+                    modifier = Modifier.size(42.dp).clip(CircleShape).background(CinzaFundo),
+                ) { Icon(Icons.Outlined.Info, contentDescription = "Sobre nós", tint = Preto) }
             }
-            IconButton(onClick = onSobre) { Icon(Icons.Filled.Info, contentDescription = "Sobre nós", tint = Preto) }
+            Spacer(Modifier.height(Espaco.xl))
+            Text(
+                if (primeiroNome.isNotEmpty()) "Olá, $primeiroNome!" else "Olá!",
+                style = MaterialTheme.typography.headlineSmall,
+                color = Preto,
+            )
+            Text("O que você procura hoje?", style = MaterialTheme.typography.bodyLarge, color = CinzaTexto)
+            Spacer(Modifier.height(Espaco.lg))
+            CampoBusca(busca, { busca = it }, onBuscar = { onBuscar(busca) })
         }
 
-        // ----- Busca
-        CampoBusca(busca, { busca = it }, onBuscar = { onBuscar(busca) }, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
-
-        // ----- Banner de promoções
-        Row(
-            Modifier
-                .padding(horizontal = 20.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Laranja)
-                .clickable(onClick = onVerPromocoes)
-                .padding(22.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.Campaign, contentDescription = null, tint = Preto, modifier = Modifier.size(72.dp))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Promoções", color = Branco, fontWeight = FontWeight.Bold, fontSize = 26.sp)
-                Text("Ofertas especiais\ntodo dia!", color = Branco, fontSize = 15.sp)
-            }
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Branco)
-        }
+        // ----- Banner de ofertas
+        BannerOfertas(maiorDesconto, onVerPromocoes, Modifier.padding(start = Espaco.tela, end = Espaco.tela, top = Espaco.xl))
 
         // ----- Categorias
-        TituloSecao("Categorias", acao = "Ver todas", onAcao = onVerCategorias)
-        ConteudoEstado(categorias, onTentarNovamente = { vm.carregarVitrine(forcar = true) }) { lista ->
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(lista) { cat ->
-                    Column(
-                        Modifier
-                            .width(92.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(CinzaFundo)
-                            .clickable { onCategoria(cat) }
-                            .padding(vertical = 14.dp, horizontal = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(iconeCategoria(cat.icone), contentDescription = null, tint = Laranja, modifier = Modifier.size(36.dp))
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            cat.nome.substringBefore(" e "), // "Higiene e Beleza" -> "Higiene" (igual ao mockup)
-                            fontSize = 13.sp, color = Preto, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+        TituloSecao(
+            "Categorias",
+            acao = "Ver todas",
+            onAcao = onVerCategorias,
+            modifier = Modifier.padding(start = Espaco.tela, end = Espaco.md, top = 28.dp, bottom = Espaco.md),
+        )
+        ConteudoEstado(
+            categorias,
+            onTentarNovamente = { vm.carregarVitrine(forcar = true) },
+            carregando = {
+                Row(Modifier.padding(horizontal = Espaco.tela), horizontalArrangement = Arrangement.spacedBy(Espaco.md)) {
+                    repeat(5) { BlocoEsqueleto(Modifier.size(72.dp), RoundedCornerShape(Raio.grande)) }
+                }
+            },
+        ) { lista ->
+            LazyRow(contentPadding = PaddingValues(horizontal = Espaco.tela), horizontalArrangement = Arrangement.spacedBy(Espaco.md)) {
+                items(lista) { cat -> AtalhoCategoria(cat) { onCategoria(cat) } }
+            }
+        }
+
+        // ----- Ofertas em destaque
+        TituloSecao(
+            "Ofertas em destaque",
+            acao = "Ver tudo",
+            onAcao = onVerPromocoes,
+            modifier = Modifier.padding(start = Espaco.tela, end = Espaco.md, top = 28.dp, bottom = Espaco.md),
+        )
+        ConteudoEstado(
+            promocoes,
+            onTentarNovamente = { vm.carregarVitrine(forcar = true) },
+            carregando = {
+                Row(Modifier.padding(horizontal = Espaco.tela), horizontalArrangement = Arrangement.spacedBy(Espaco.md)) {
+                    repeat(3) { CardProdutoEsqueleto(Modifier.width(164.dp)) }
+                }
+            },
+        ) { lista ->
+            if (lista.isEmpty()) {
+                Text(
+                    "Nenhuma oferta ativa no momento.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CinzaTexto,
+                    modifier = Modifier.padding(horizontal = Espaco.tela),
+                )
+            } else {
+                val destaques = lista.sortedByDescending { it.promocao?.destaque == true }
+                LazyRow(contentPadding = PaddingValues(horizontal = Espaco.tela), horizontalArrangement = Arrangement.spacedBy(Espaco.md)) {
+                    items(destaques) { p -> CardProduto(p, onClick = { onProduto(p.id) }, modifier = Modifier.width(164.dp)) }
                 }
             }
         }
-
-        // ----- Promoções em destaque
-        TituloSecao("Promoções", acao = "Ver todas", onAcao = onVerPromocoes)
-        ConteudoEstado(promocoes, onTentarNovamente = { vm.carregarVitrine(forcar = true) }) { lista ->
-            val destaques = lista.sortedByDescending { it.promocao?.destaque == true }
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(destaques) { p -> CardProduto(p, onClick = { onProduto(p.id) }, modifier = Modifier.width(150.dp)) }
-            }
-        }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(32.dp))
     }
 }
 
+/** Banner principal da Home (gradiente da marca + lobo translúcido). */
 @Composable
-private fun TituloSecao(titulo: String, acao: String? = null, onAcao: () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 22.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun BannerOfertas(maiorDesconto: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Raio.grande))
+            .background(Brush.linearGradient(listOf(Laranja, LaranjaEscuro)))
+            .clickable(onClick = onClick),
     ) {
-        Text(titulo, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Preto, modifier = Modifier.weight(1f))
-        if (acao != null) {
-            Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAcao).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(acao, color = Laranja, fontSize = 14.sp)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Laranja, modifier = Modifier.size(18.dp))
+        Image(
+            painterResource(R.drawable.logo_lobo),
+            contentDescription = null,
+            modifier = Modifier.size(170.dp).align(Alignment.CenterEnd).offset(x = 36.dp).alpha(0.18f),
+        )
+        Column(Modifier.padding(Espaco.xl)) {
+            Text(
+                "OFERTAS DA SEMANA",
+                color = Branco,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Branco.copy(alpha = 0.2f)).padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+            Spacer(Modifier.height(Espaco.md))
+            Text(
+                if (maiorDesconto != null) "Até $maiorDesconto% de desconto" else "Preços especiais",
+                color = Branco,
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text("Em produtos selecionados de todas as categorias", color = Branco.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(Espaco.lg))
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(Branco).padding(horizontal = 16.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Ver ofertas", color = LaranjaEscuro, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = LaranjaEscuro, modifier = Modifier.size(16.dp))
             }
         }
+    }
+}
+
+/** Atalho circular de categoria (Home). */
+@Composable
+private fun AtalhoCategoria(cat: Categoria, onClick: () -> Unit) {
+    Column(
+        Modifier.width(76.dp).clip(RoundedCornerShape(Raio.medio)).clickable(onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(64.dp).clip(RoundedCornerShape(Raio.grande)).background(Branco).border(1.dp, CinzaBorda, RoundedCornerShape(Raio.grande)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(iconeCategoria(cat.icone), contentDescription = null, tint = Laranja, modifier = Modifier.size(30.dp))
+        }
+        Spacer(Modifier.height(Espaco.sm))
+        Text(
+            cat.nome.substringBefore(" e "), // "Higiene e Beleza" -> "Higiene"
+            style = MaterialTheme.typography.labelMedium,
+            color = Preto,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -194,38 +282,70 @@ fun CategoriasScreen(vm: CatalogoViewModel, onVoltar: () -> Unit, onCategoria: (
 
     Scaffold(
         topBar = {
-            BarraLaranja("Categorias", onVoltar = onVoltar) {
-                IconButton(onClick = onSobre) { Icon(Icons.Filled.Info, contentDescription = "Sobre nós") }
+            BarraTopo("Categorias", onVoltar = onVoltar) {
+                IconButton(onClick = onSobre) { Icon(Icons.Outlined.Info, contentDescription = "Sobre nós") }
             }
         },
-        containerColor = Branco,
+        containerColor = FundoApp,
     ) { padding ->
-        ConteudoEstado(categorias, onTentarNovamente = { vm.carregarVitrine(forcar = true) }, modifier = Modifier.padding(padding)) { lista ->
-            LazyColumn(
-                Modifier.padding(padding),
-                contentPadding = PaddingValues(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+        ConteudoEstado(
+            categorias,
+            onTentarNovamente = { vm.carregarVitrine(forcar = true) },
+            modifier = Modifier.padding(padding),
+            carregando = {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(Espaco.tela),
+                    horizontalArrangement = Arrangement.spacedBy(Espaco.md),
+                    verticalArrangement = Arrangement.spacedBy(Espaco.md),
+                    userScrollEnabled = false,
+                ) { items(6) { BlocoEsqueleto(Modifier.fillMaxWidth().height(132.dp), RoundedCornerShape(Raio.grande)) } }
+            },
+        ) { lista ->
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.padding(padding),
+                contentPadding = PaddingValues(Espaco.tela),
+                horizontalArrangement = Arrangement.spacedBy(Espaco.md),
+                verticalArrangement = Arrangement.spacedBy(Espaco.md),
             ) {
-                items(lista) { cat ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(CinzaFundo)
-                            .clickable { onCategoria(cat) }
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconeQuadrado(iconeCategoria(cat.icone))
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(cat.nome, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Preto)
-                            Text("${cat.totalProdutos} produtos", fontSize = 13.sp, color = CinzaTexto)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = CinzaTexto)
-                    }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        "Escolha uma categoria para ver os produtos",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CinzaTexto,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
                 }
+                items(lista) { cat -> CardCategoria(cat) { onCategoria(cat) } }
             }
+        }
+    }
+}
+
+@Composable
+private fun CardCategoria(cat: Categoria, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Raio.grande))
+            .background(Branco)
+            .border(1.dp, CinzaBorda, RoundedCornerShape(Raio.grande))
+            .clickable(onClick = onClick)
+            .padding(Espaco.lg),
+    ) {
+        IconeQuadrado(iconeCategoria(cat.icone), tamanho = 48)
+        Spacer(Modifier.height(Espaco.lg))
+        Text(cat.nome, style = MaterialTheme.typography.titleSmall, color = Preto, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (cat.totalProdutos == 1) "1 produto" else "${cat.totalProdutos} produtos",
+                style = MaterialTheme.typography.bodySmall,
+                color = CinzaTexto,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = CinzaClaroTexto, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -249,37 +369,68 @@ fun ProdutosScreen(
     // Sempre que o filtro de categoria muda, busca de novo na API
     LaunchedEffect(categoriaId) { vm.buscarProdutos(busca, categoriaId) }
 
-    val titulo = (categorias as? UiState.Sucesso<List<Categoria>>)?.dados?.firstOrNull { it.id == categoriaId }?.nome ?: "Produtos"
+    val listaCategorias = (categorias as? UiState.Sucesso<List<Categoria>>)?.dados
+    val titulo = listaCategorias?.firstOrNull { it.id == categoriaId }?.nome
+        ?: if (buscaInicial.isNotBlank()) "Resultados da busca" else "Produtos"
 
-    Scaffold(topBar = { BarraLaranja(titulo, onVoltar = onVoltar) }, containerColor = Branco) { padding ->
+    Scaffold(topBar = { BarraTopo(titulo, onVoltar = onVoltar) }, containerColor = FundoApp) { padding ->
         Column(Modifier.padding(padding)) {
-            CampoBusca(
-                busca, { busca = it },
-                onBuscar = { vm.buscarProdutos(busca, categoriaId) },
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
-            )
-
-            // Chips de filtro por categoria
-            (categorias as? UiState.Sucesso<List<Categoria>>)?.dados?.let { lista ->
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item { ChipCategoria("Todas", categoriaId == null) { categoriaId = null } }
-                    items(lista) { c -> ChipCategoria(c.nome, categoriaId == c.id) { categoriaId = c.id } }
+            // ----- Busca + filtros (bloco branco fixo no topo)
+            Column(Modifier.fillMaxWidth().background(Branco)) {
+                CampoBusca(
+                    busca, { busca = it },
+                    onBuscar = { vm.buscarProdutos(busca, categoriaId) },
+                    modifier = Modifier.padding(start = Espaco.lg, end = Espaco.lg, top = Espaco.md),
+                )
+                if (listaCategorias != null) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = Espaco.lg, vertical = Espaco.md),
+                        horizontalArrangement = Arrangement.spacedBy(Espaco.sm),
+                    ) {
+                        item { ChipFiltro("Todas", categoriaId == null) { categoriaId = null } }
+                        items(listaCategorias) { c -> ChipFiltro(c.nome, categoriaId == c.id) { categoriaId = c.id } }
+                    }
+                } else {
+                    Spacer(Modifier.height(Espaco.md))
                 }
+                HorizontalDivider(color = CinzaBorda, thickness = 1.dp)
             }
 
-            ConteudoEstado(produtos, onTentarNovamente = { vm.buscarProdutos(busca, categoriaId) }) { lista ->
+            // ----- Resultados
+            ConteudoEstado(
+                produtos,
+                onTentarNovamente = { vm.buscarProdutos(busca, categoriaId) },
+                carregando = {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 156.dp),
+                        contentPadding = PaddingValues(Espaco.lg),
+                        horizontalArrangement = Arrangement.spacedBy(Espaco.md),
+                        verticalArrangement = Arrangement.spacedBy(Espaco.md),
+                        userScrollEnabled = false,
+                    ) { items(6) { CardProdutoEsqueleto() } }
+                },
+            ) { lista ->
                 if (lista.isEmpty()) {
-                    MensagemVazia("Nenhum produto encontrado para \"$busca\".")
+                    EstadoVazio(
+                        icone = Icons.Filled.Search,
+                        titulo = "Nenhum produto encontrado",
+                        mensagem = if (busca.isNotBlank()) "Não encontramos resultados para \"$busca\". Tente outro termo ou outra categoria."
+                        else "Não há produtos nesta categoria no momento.",
+                    )
                 } else {
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        columns = GridCells.Adaptive(minSize = 156.dp),
+                        contentPadding = PaddingValues(Espaco.lg),
+                        horizontalArrangement = Arrangement.spacedBy(Espaco.md),
+                        verticalArrangement = Arrangement.spacedBy(Espaco.md),
                     ) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                if (lista.size == 1) "1 produto encontrado" else "${lista.size} produtos encontrados",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = CinzaTexto,
+                            )
+                        }
                         items(lista) { p -> CardProduto(p, onClick = { onProduto(p.id) }) }
                     }
                 }
@@ -288,17 +439,20 @@ fun ProdutosScreen(
     }
 }
 
+/** Chip de filtro: preenchido em laranja quando selecionado. */
 @Composable
-private fun ChipCategoria(texto: String, selecionado: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selecionado,
-        onClick = onClick,
-        label = { Text(texto) },
-        shape = RoundedCornerShape(50),
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Laranja,
-            selectedLabelColor = Branco,
-        ),
+private fun ChipFiltro(texto: String, selecionado: Boolean, onClick: () -> Unit) {
+    Text(
+        texto,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = if (selecionado) FontWeight.SemiBold else FontWeight.Medium,
+        color = if (selecionado) Branco else Preto,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selecionado) Laranja else Branco)
+            .border(1.dp, if (selecionado) Laranja else CinzaBorda, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
     )
 }
 
@@ -309,51 +463,77 @@ fun DetalheProdutoScreen(vm: CatalogoViewModel, produtoId: Int, onVoltar: () -> 
     LaunchedEffect(produtoId) { vm.carregarProduto(produtoId) }
     val estado by vm.produto.collectAsState()
 
-    Scaffold(topBar = { BarraLaranja("Detalhes", onVoltar = onVoltar) }, containerColor = Branco) { padding ->
+    Scaffold(topBar = { BarraTopo("Detalhes do produto", onVoltar = onVoltar) }, containerColor = FundoApp) { padding ->
         ConteudoEstado(estado, onTentarNovamente = { vm.carregarProduto(produtoId) }, modifier = Modifier.padding(padding)) { p ->
-            Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Box {
-                    ImagemProduto(p, tamanho = 110, modifier = Modifier.fillMaxWidth().height(240.dp))
-                    p.promocao?.let { SeloDesconto(it.percentualDesconto, Modifier.align(Alignment.TopStart).padding(12.dp)) }
-                }
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    p.categoriaNome, color = Laranja, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(LaranjaClaro).padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(p.nome, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Preto)
-                Text(p.unidade, color = CinzaTexto, fontSize = 15.sp)
-                Spacer(Modifier.height(14.dp))
-                Precos(p, grande = true)
+            Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
 
-                p.promocao?.let { promo ->
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LaranjaClaro).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.Schedule, contentDescription = null, tint = Laranja)
-                        Spacer(Modifier.width(8.dp))
+                // ----- Bloco principal: foto, nome e preço
+                Column(Modifier.fillMaxWidth().background(Branco).padding(Espaco.tela)) {
+                    Box {
+                        ImagemProduto(p, tamanho = 120, modifier = Modifier.fillMaxWidth().height(260.dp))
+                        p.promocao?.let { SeloDesconto(it.percentualDesconto, Modifier.align(Alignment.TopStart).padding(Espaco.md)) }
+                    }
+                    Spacer(Modifier.height(Espaco.xl))
+                    Text(
+                        p.categoriaNome.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LaranjaEscuro,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(p.nome, style = MaterialTheme.typography.headlineSmall, color = Preto)
+                    Spacer(Modifier.height(2.dp))
+                    Text(p.unidade, style = MaterialTheme.typography.bodyLarge, color = CinzaTexto)
+                    Spacer(Modifier.height(Espaco.lg))
+                    Precos(p, grande = true)
+
+                    p.promocao?.let { promo ->
+                        Spacer(Modifier.height(Espaco.md))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Economize ${(p.preco - promo.precoPromocional).emReais()}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VerdeOk,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(VerdeClaro).padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                            Spacer(Modifier.width(Espaco.md))
+                            Icon(Icons.Outlined.Schedule, contentDescription = null, tint = CinzaTexto, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Válido até ${dataBr(promo.validade)}", style = MaterialTheme.typography.bodySmall, color = CinzaTexto)
+                        }
+                    }
+                }
+
+                // ----- Descrição
+                CartaoBranco(Modifier.padding(start = Espaco.lg, end = Espaco.lg, top = Espaco.lg)) {
+                    Column(Modifier.padding(Espaco.lg)) {
+                        Text("Descrição", style = MaterialTheme.typography.titleSmall, color = Preto)
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            "Economize ${(p.preco - promo.precoPromocional).emReais()} • válido até ${dataBr(promo.validade)}",
-                            color = Preto, fontSize = 14.sp,
+                            p.descricao.ifBlank { "Sem descrição cadastrada." },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = CinzaTexto,
                         )
                     }
                 }
 
-                Spacer(Modifier.height(20.dp))
-                Text("Descrição", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Preto)
-                Spacer(Modifier.height(6.dp))
-                Text(p.descricao, color = CinzaTexto, fontSize = 15.sp)
-                Spacer(Modifier.height(16.dp))
-                LinhaInfo("Código", "#${p.id.toString().padStart(4, '0')}")
-                LinhaInfo("Categoria", p.categoriaNome)
-                LinhaInfo("Embalagem", p.unidade)
-                Spacer(Modifier.height(20.dp))
+                // ----- Ficha do produto
+                CartaoBranco(Modifier.padding(start = Espaco.lg, end = Espaco.lg, top = Espaco.md)) {
+                    Column(Modifier.padding(horizontal = Espaco.lg, vertical = 6.dp)) {
+                        LinhaInfo("Código", "#${p.id.toString().padStart(4, '0')}")
+                        HorizontalDivider(color = CinzaBorda)
+                        LinhaInfo("Categoria", p.categoriaNome)
+                        HorizontalDivider(color = CinzaBorda)
+                        LinhaInfo("Embalagem", p.unidade)
+                    }
+                }
+
                 Text(
                     "Preços e disponibilidade sujeitos a alteração. Consulte na loja.",
-                    color = CinzaTexto, fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CinzaClaroTexto,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Espaco.tela, vertical = Espaco.xl),
                 )
             }
         }
@@ -367,28 +547,62 @@ fun OfertasScreen(vm: CatalogoViewModel, onVoltar: () -> Unit, onProduto: (Int) 
     LaunchedEffect(Unit) { vm.carregarVitrine() }
     val promocoes by vm.promocoes.collectAsState()
 
-    Scaffold(topBar = { BarraLaranja("Ofertas", onVoltar = onVoltar) }, containerColor = Branco) { padding ->
-        ConteudoEstado(promocoes, onTentarNovamente = { vm.carregarVitrine(forcar = true) }, modifier = Modifier.padding(padding)) { lista ->
-            LazyColumn(
-                Modifier.padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Preto).padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.LocalOffer, contentDescription = null, tint = Laranja, modifier = Modifier.size(40.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Column {
-                            Text("${lista.size} ofertas ativas", color = Branco, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("Preços especiais por tempo limitado", color = Branco.copy(alpha = 0.8f), fontSize = 13.sp)
-                        }
-                    }
+    Scaffold(topBar = { BarraTopo("Ofertas", onVoltar = onVoltar) }, containerColor = FundoApp) { padding ->
+        ConteudoEstado(
+            promocoes,
+            onTentarNovamente = { vm.carregarVitrine(forcar = true) },
+            modifier = Modifier.padding(padding),
+            carregando = {
+                Column(Modifier.padding(Espaco.lg), verticalArrangement = Arrangement.spacedBy(Espaco.md)) {
+                    BlocoEsqueleto(Modifier.fillMaxWidth().height(88.dp), RoundedCornerShape(Raio.grande))
+                    repeat(4) { BlocoEsqueleto(Modifier.fillMaxWidth().height(108.dp), RoundedCornerShape(Raio.grande)) }
                 }
-                items(lista) { p -> LinhaOferta(p, onClick = { onProduto(p.id) }) }
+            },
+        ) { lista ->
+            if (lista.isEmpty()) {
+                EstadoVazio(
+                    icone = Icons.Filled.LocalOffer,
+                    titulo = "Nenhuma oferta no momento",
+                    mensagem = "Volte em breve para conferir novas promoções.",
+                    modifier = Modifier.padding(padding),
+                )
+            } else {
+                LazyColumn(
+                    Modifier.padding(padding),
+                    contentPadding = PaddingValues(Espaco.lg),
+                    verticalArrangement = Arrangement.spacedBy(Espaco.md),
+                ) {
+                    item { ResumoOfertas(lista.size) }
+                    item {
+                        Text(
+                            "Maiores descontos primeiro",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = CinzaTexto,
+                            modifier = Modifier.padding(top = Espaco.sm),
+                        )
+                    }
+                    items(lista) { p -> LinhaOferta(p, onClick = { onProduto(p.id) }) }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun ResumoOfertas(total: Int) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Raio.grande)).background(Preto).padding(Espaco.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconeQuadrado(Icons.Filled.LocalOffer, tamanho = 48, fundo = Laranja, cor = Branco)
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(
+                if (total == 1) "1 oferta ativa" else "$total ofertas ativas",
+                color = Branco,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text("Preços especiais por tempo limitado", color = Branco.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -398,20 +612,32 @@ private fun LinhaOferta(p: Produto, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(CinzaFundo)
+            .clip(RoundedCornerShape(Raio.grande))
+            .background(Branco)
+            .border(1.dp, CinzaBorda, RoundedCornerShape(Raio.grande))
             .clickable(onClick = onClick)
-            .padding(12.dp),
+            .padding(Espaco.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ImagemProduto(p, tamanho = 36, modifier = Modifier.size(76.dp), fundo = Branco)
+        Box {
+            ImagemProduto(p, tamanho = 38, modifier = Modifier.size(84.dp))
+            p.promocao?.let { SeloDesconto(it.percentualDesconto, Modifier.align(Alignment.TopStart).padding(4.dp)) }
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.nome, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Preto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("Até ${dataBr(p.promocao?.validade ?: "")}", fontSize = 12.sp, color = CinzaTexto)
-            Spacer(Modifier.height(4.dp))
-            Precos(p)
+            Text(p.nome, style = MaterialTheme.typography.titleSmall, color = Preto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(p.unidade, style = MaterialTheme.typography.bodySmall, color = CinzaTexto, maxLines = 1)
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Box(Modifier.weight(1f)) { Precos(p) }
+                p.promocao?.let {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = CinzaClaroTexto, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("até ${dataBr(it.validade).take(5)}", style = MaterialTheme.typography.bodySmall, color = CinzaTexto)
+                    }
+                }
+            }
         }
-        p.promocao?.let { SeloDesconto(it.percentualDesconto) }
     }
 }
