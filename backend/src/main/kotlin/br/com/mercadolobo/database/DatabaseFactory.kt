@@ -36,6 +36,8 @@ object DatabaseFactory {
                 println("✅ Seed executado: banco populado com categorias, produtos e promoções.")
             }
             garantirAdmin()
+            val comFoto = FotosPadrao.aplicar()
+            if (comFoto > 0) println("🖼️ Fotos adicionadas em $comFoto produtos.")
         }
         println("🐺 Banco pronto em: ${File(ARQUIVO).absolutePath}")
     }
