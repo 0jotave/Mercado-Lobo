@@ -33,7 +33,7 @@ data class PromocaoInfoDto(
     val percentualDesconto: Int,
     val validade: String,
     val destaque: Boolean,
-    val ativa: Boolean = true, // false = validade já passou (só aparece no painel)
+    val ativa: Boolean, // false = validade já passou (só aparece no painel)
 )
 
 @Serializable

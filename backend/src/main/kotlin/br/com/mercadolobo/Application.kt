@@ -41,7 +41,7 @@ fun Application.module() {
 
     // 2) JSON
     install(ContentNegotiation) {
-        json(Json { prettyPrint = true; ignoreUnknownKeys = true })
+        json(Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true })
     }
 
     // 3) Log de cada requisição no terminal (bom para mostrar na apresentação)
